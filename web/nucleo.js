@@ -76,8 +76,10 @@ export function planEntreno(S,f){const r=rutinaDe(S,f),fa=fase(semana(S,f));
   return{...r,fa,rondas:2,on:50,off:10,min:r.c.length*2}}
 export function entrenoHecho(S,f){const e=dia(S,f).ent;if(!e)return false;if(e.fin)return true;const p=planEntreno(S,f);if(p.tipo!=='fuerza')return false;
   return p.b.flat().every(id=>{const s=(e.sets||{})[id]||[];return s.filter(x=>x&&x.ok).length>=p.fa.series})}
+// cal: cambio de 10 segundos entre ejercicios del calentamiento, mientras suena el aviso.
 // Pasos del entreno guiado. t: c calentamiento, s serie, d descanso, a por tiempo con avance solo. s: segundos. k: serie o vuelta.
-export function pasosGuia(S,f){const p=planEntreno(S,f),o=p.calor.map((ej,k)=>({t:'c',ej,s:60,k}));let hay=false;
+export function pasosGuia(S,f){const p=planEntreno(S,f),o=p.calor.flatMap((ej,k)=>[...(k?[{t:'d',ej,s:10,k,cal:1}]:[]),{t:'c',ej,s:60,k}]);let hay=false;
+  if(o.length&&p.tipo!=='fuerza')o.push({t:'d',ej:p.c[0],s:10,k:0,cal:1});
   if(p.tipo==='fuerza')p.b.forEach((b,i)=>{for(let k=0;k<p.fa.series;k++)for(const ej of b){if(hay)o.push({t:'d',ej,s:45,b:i+1,k});o.push({t:'s',ej,b:i+1,k});hay=true}});
   else for(let k=0;k<p.rondas;k++)for(const ej of p.c){if(hay&&p.off)o.push({t:'d',ej,s:p.off,k});o.push({t:'a',ej,s:p.on,k});hay=true}
   return o}

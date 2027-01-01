@@ -179,38 +179,56 @@ function hEj(id){ejA=id;const x=EJ[id],p=N.planEntreno(S,f),fu=p.tipo==='fuerza'
 const vib=p=>{try{nat?nat.vibrar(Array.isArray(p)?p.reduce((a,b)=>a+b):p):navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 let des=null;
 function descanso(s){clearInterval(des);const fin=Date.now()+s*1e3,b=$('#ds'),t=()=>{const r=Math.ceil((fin-Date.now())/1e3);if(r<=0){clearInterval(des);des=null;b.className='';vib(500);if(nat)nat.pantalla(false);avisoMejora();return}b.innerHTML=`<span>Descanso <b class="num" style="font-size:24px;margin-left:8px">${r}</b></span><button class="cp" data-a="saltades">Saltar</button>`};b.className='on';if(nat)nat.pantalla(true);des=setInterval(t,250);t()}
+// ---------- sonido ----------
+// Aviso de 10 segundos al terminar un tiempo: dos notas suaves por segundo. Sale por el volumen multimedia del teléfono.
+let au=null,sonando=[];
+const conSon=()=>S.cfg.son!==0;
+function prepararSon(){try{au=au||new(window.AudioContext||window.webkitAudioContext)();if(au.state==='suspended')au.resume()}catch(e){au=null}}
+function nota(f,t,d,v){const o=au.createOscillator(),g=au.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.setValueAtTime(v,t+d*.45);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(au.destination);o.start(t);o.stop(t+d);sonando.push(o);o.onended=()=>{sonando=sonando.filter(x=>x!==o)}}
+function callar(){for(const o of sonando)try{o.stop()}catch(e){}sonando=[]}
+function sonar(q){if(!au||!conSon())return;try{if(q!=='cuenta')callar();const t=au.currentTime+.03;if(q==='fin')for(let i=0;i<10;i++){nota(880,t+i,.42,.5);nota(1174.7,t+i+.45,i===9?.55:.42,.5)}else if(q==='ya')nota(1568,t,.6,.5);else nota(740,t,.14,.4)}catch(e){}}
 // ---------- entreno guiado ----------
 function anotarG(p,q,kg){const e=entG(),a=(e.sets=e.sets||{})[p.ej]=e.sets[p.ej]||[];for(let j=0;j<p.k;j++)a[j]=a[j]||{};a[p.k]={r:q,kg,ok:true};guardar()}
 // Una pantalla por paso. Cada paso se guarda en el día (ent.g), así se retoma aunque se cierre la app.
 let gu=null;
 const entG=()=>N.entDe(S,gu.f);
-function guardarG(){if(!gu||gu.fin)return;const e=entG();e.g={i:gu.i,n:gu.p.length,h:gu.h,t:Date.now(),...(gu.resto>0?{r:Math.round(gu.resto)}:{}),...(gu.todo?{todo:1}:{})};guardar()}
-function soltarG(){if(!gu)return;guardarG();clearInterval(gu.id);gu=null;if(nat)nat.pantalla(false)}
+function guardarG(){if(!gu||gu.fin)return;const e=entG();e.g={i:gu.i,n:gu.p.length,h:gu.h,t:Date.now(),...(gu.resto>0&&!(gu.p[gu.i].t==='s')?{r:Math.round(gu.resto)}:{}),...(gu.todo?{todo:1}:{})};guardar()}
+function soltarG(){if(!gu)return;callar();guardarG();clearInterval(gu.id);gu=null;if(nat)nat.pantalla(false)}
 // Entreno empezado y sin terminar: el de hoy, o el de anoche si pasó la medianoche.
 function aMedias(){const h=N.ahora().f;return[h,mas(h,-1)].find(k=>{const e=S.dias[k]&&S.dias[k].ent;return e&&e.g&&!N.entrenoHecho(S,k)&&(k===h||Date.now()-e.g.t<6*36e5)})}
 const avisoMedias=()=>{const k=aMedias();return k?`<div class="av fila sep"><span>${k===N.ahora().f?'Tenés el entreno a medias.':'El entreno de anoche quedó a medias.'}</span><button class="cp on" data-a="guiar" data-f="${k}">Seguir</button></div>`:''};
-function empezarG(k,todo){f=k;soltarG();saltarDes();const e=(S.dias[k]||{}).ent||{},p=N.pasosGuia(S,k),g=!todo&&e.g&&e.g.n===p.length?e.g:null;gu={f:k,p,h:g?[...g.h]:[],todo:todo||!!(g&&g.todo),i:0};
-  const i=g?g.i:0,j=N.proximo(gu.p,e,gu,i);if(nat)nat.pantalla(true);
-  hoja(`<div class="fila sep" style="min-height:48px"><button class="ic" data-a="gatras" aria-label="Paso anterior">${ic('izq')}</button><b id="gt" style="text-align:center"></b>${ib('cerrar','x','Salir y guardar')}</div><div class="bar" style="margin-top:4px"><i id="gp"></i></div><div class="d3" id="d3"></div><div id="gi"></div><div class="gpie" id="gb"></div>`,1);H.classList.add('gui');
+// Hasta la versión 15 no había cambios de 10 segundos: lo empezado ahí se corre esa cantidad de pasos y sigue igual.
+function retomar(g,p){if(g.n===p.length)return g;const c=p.filter(x=>x.cal).length;if(g.n+c!==p.length)return null;return g.i+c<p.findIndex(x=>x.t==='s'||x.t==='a')?null:{...g,i:g.i+c,h:g.h.map(x=>x+c)}}
+function empezarG(k,todo){f=k;soltarG();saltarDes();prepararSon();const e=(S.dias[k]||{}).ent||{},p=N.pasosGuia(S,k),g=!todo&&e.g?retomar(e.g,p):null;gu={f:k,p,h:g?[...g.h]:[],todo:todo||!!(g&&g.todo),i:0};
+  const ser=!todo&&!g&&Object.values(e.sets||{}).some(a=>a.some(x=>x&&x.ok)),i=g?g.i:ser?Math.max(0,p.findIndex(x=>x.t==='s')):0,j=N.proximo(gu.p,e,gu,i);if(nat)nat.pantalla(true);
+  hoja(`<div class="fila sep" style="min-height:48px"><button class="ic" data-a="gatras" aria-label="Paso anterior">${ic('izq')}</button><b id="gt" style="text-align:center;flex:1"></b><button class="cp" data-a="gson" id="gs" style="padding:0 12px"></button>${ib('cerrar','x','Salir y guardar')}</div><div class="bar" style="margin-top:4px"><i id="gp"></i></div><div class="d3" id="d3"></div><div id="gi"></div><div class="gpie" id="gb"></div>`,1);H.classList.add('gui');textoSon();
   irG(j,g&&j===g.i?g.r:0);if(gu)gu.id=setInterval(ticG,200)}
-function irG(i,resto){const p=gu.p[i];gu.i=i;gu.pausa=false;gu.iso=null;gu.listo=false;gu.u=gu.desde=Date.now();gu.resto=p&&p.s?(resto||p.s*1e3):0;if(!p)return finG();guardarG();pintarG()}
-const avanzarG=()=>irG(N.proximo(gu.p,entG(),gu,gu.i+1));
+const textoSon=()=>{const b=$('#gs');if(b){b.textContent=conSon()?'Sonido':'Mudo';b.setAttribute('aria-pressed',conSon())}};
+// Segundos de un ejercicio que se aguanta: lo hecho antes en la sesión, o 5 más que la última vez, dentro del rango.
+function segIso(p){const[a,b]=EJ[p.ej].iso,ya=(entG().sets||{})[p.ej]||[],v=(ya[p.k]||{}).r??(ya[p.k-1]||{}).r,u=ultima(p.ej);return v??(u&&u.length?Math.min(b,Math.max(a,Math.min(...u.map(x=>x.r))+5)):a)}
+function correrIso(s,prep){gu.corre=true;gu.obj=s;gu.resto=s*1e3;gu.prep=prep;gu.u=Date.now();pintarG();if(!prep)sonar('ya')}
+function irG(i,resto,solo){const p=gu.p[i];gu.i=i;gu.pausa=false;gu.corre=false;gu.prep=0;gu.bip=99;gu.u=gu.desde=Date.now();gu.resto=p&&p.s?(resto||p.s*1e3):0;if(!p)return finG();guardarG();if(solo&&p.t==='s'&&EJ[p.ej].iso&&p.k>0)return correrIso(segIso(p),0);if(solo&&p.s&&p.t!=='d')sonar('ya');pintarG()}
+const avanzarG=solo=>irG(N.proximo(gu.p,entG(),gu,gu.i+1),0,solo);
+// Los que arrancan solos al terminar el descanso: todo lo que va por tiempo, desde la segunda serie si es de aguantar.
+const arrancaSolo=p=>p.t==='c'||p.t==='a'||(p.t==='s'&&!!EJ[p.ej].iso&&p.k>0);
 const objetivo=x=>x.reps?`${x.reps[0]} a ${x.reps[1]}`:x.iso?`${x.iso[0]} a ${x.iso[1]}`:'';
 const contador=(id,t,v,paso,modo)=>`<div class="ctr"><span class="t2 ch">${t}</span><div><button data-a="gmm" data-i="${id}" data-n="${-paso}" aria-label="Menos">−</button><input id="${id}" class="num" inputmode="${modo}" aria-label="${t}" value="${v}"><button data-a="gmm" data-i="${id}" data-n="${paso}" aria-label="Más">+</button></div></div>`;
 function pintarG(){const p=gu.p[gu.i],x=EJ[p.ej],pl=N.planEntreno(S,gu.f),e=entG(),des=p.t==='d',u=ultima(p.ej),ya=((e.sets||{})[p.ej]||[]),y=ya[p.k]||{},an=ya[p.k-1]||{},b=(u&&u[p.k])||{};
-  $('#gt').textContent=p.t==='c'?`Calentamiento, ${p.k+1} de ${pl.calor.length}`:des?'Descanso':p.b?`Bloque ${p.b}, serie ${p.k+1} de ${pl.fa.series}`:`Vuelta ${p.k+1} de ${pl.rondas}`;$('#gp').style.width=`${gu.i/gu.p.length*100}%`;H.querySelector('[data-a=gatras]').style.visibility=gu.i?'':'hidden';
+  $('#gt').textContent=p.t==='c'?`Calentamiento, ${p.k+1} de ${pl.calor.length}`:des?(p.cal?'Cambio de ejercicio':'Descanso'):p.b?`Bloque ${p.b}, serie ${p.k+1} de ${pl.fa.series}`:`Vuelta ${p.k+1} de ${pl.rondas}`;$('#gp').style.width=`${gu.i/gu.p.length*100}%`;H.querySelector('[data-a=gatras]').style.visibility=gu.i?'':'hidden';
   if(gu.ej!==p.ej){vid=M.mostrar($('#d3'),p.ej);gu.ej=p.ej}
   const reloj=`<div class="num gran" id="pc" role="timer"></div>`,como=`<section><h2>Cómo se hace</h2><ol>${x.p.map(z=>`<li>${z}</li>`).join('')}</ol><p class="ch" style="margin-top:8px"><b>No hagas esto:</b> ${x.e}</p><p class="ch" style="margin-top:6px"><b>Más fácil:</b> ${x.f}</p></section>`;let t='',bt='';
-  if(des){t=`${reloj}<p style="text-align:center"><span class="t2">Ahora viene</span><br><b style="font-size:20px">${x.n}</b>${p.b?`<br><span class="t2">Serie ${p.k+1}: ${objetivo(x)} ${x.iso?'segundos':'repeticiones'}${x.porlado?' por lado':''}</span>`:''}${x.banda||x.barra?`<br><span class="t2">Con la ${x.banda?'banda':'barra'}</span>`:''}</p>`;bt=`<button class="bt sec" data-a="gmas">15 s más</button><button class="bt" data-a="gsig">Siguiente</button>`}
+  if(des){t=`${reloj}<p style="text-align:center"><span class="t2">Ahora viene</span><br><b style="font-size:20px">${x.n}</b>${p.b?`<br><span class="t2">Serie ${p.k+1}: ${x.iso?segIso(p):objetivo(x)} ${x.iso?'segundos':'repeticiones'}${x.porlado?' por lado':''}</span>`:''}${x.banda||x.barra?`<br><span class="t2">Con la ${x.banda?'banda':'barra'}</span>`:''}${arrancaSolo(gu.p[gu.i+1])?'<br><b class="ch" style="color:var(--v4)">El cronómetro arranca solo</b>':''}</p>`;bt=`<button class="bt sec" data-a="gmas">15 s más</button><button class="bt" data-a="gsig">Siguiente</button>`}
   else if(p.s){t=`<h1 class="gn">${x.n}</h1>${reloj}<p class="t2 ch" id="pa" role="status" style="text-align:center">${p.t==='c'?'Un minuto, a ritmo suave':`${p.s} segundos`}</p>${como}`;bt=`<button class="bt sec" data-a="gpausa">Pausa</button>${p.t==='c'?'<button class="bt" data-a="gsig">Siguiente</button>':'<button class="bt sec" data-a="gsaltar">Saltar</button>'}`}
-  else if(x.iso){t=`<h1 class="gn">${x.n}</h1><p class="obj"><b class="num">${objetivo(x)}</b> segundos</p><div class="num gran" id="pc" role="timer" hidden></div><p class="av" id="pa">${u&&u.length?`Última vez: ${u.map(z=>z.r).join(', ')} segundos. `:''}Acomodate y tocá el botón: tenés 5 segundos antes de que empiece a contar.</p>${como}`;bt='<button class="bt sec" data-a="gsaltar">Saltar</button><button class="bt" data-a="giso">Empezar a contar</button>'}
+  else if(x.iso&&gu.corre){t=`<h1 class="gn">${x.n}</h1>${reloj}<p class="t2 ch" id="pa" role="status" style="text-align:center"></p>${como}`;bt='<button class="bt sec" data-a="gpausa">Pausa</button><button class="bt" data-a="gcorta">Terminé antes</button>'}
+  else if(x.iso){t=`<h1 class="gn">${x.n}</h1>${contador('gs2','Segundos',segIso(p),5,'numeric')}<p class="av">${u&&u.length?`Última vez: ${u.map(z=>z.r).join(', ')} segundos. `:`Lo ideal es entre ${x.iso[0]} y ${x.iso[1]} segundos. `}Tenés 5 segundos para acomodarte. Cuando termine el tiempo suena, y la serie que sigue arranca sola después del descanso.</p><p id="er" class="ch" role="alert" style="color:var(--mal);margin-top:6px"></p>${como}`;bt='<button class="bt sec" data-a="gsaltar">Saltar</button><button class="bt" data-a="giso">Empezar</button>'}
   else{const mx=x.reps[1],lis=u&&u.length&&u.every(z=>z.r>=mx);t=`<h1 class="gn">${x.n}</h1><p class="obj"><b class="num">${objetivo(x)}</b> repeticiones${x.porlado?' por lado':''}</p><p class="t2 ch" style="text-align:center">Frená cuando sientas que podrías hacer ${pl.fa.reserva} más.</p>${u&&u.length?`<p class="av">${lis?`La última vez llegaste al máximo. Hoy hacelo más difícil: ${x.d.toLowerCase()}`:`Última vez: ${u.map(z=>z.r).join(', ')}. Buscá una más.`}</p>`:''}<div class="${x.peso?'dos':''}" style="margin-top:14px">${contador('gr','Hiciste',y.r??an.r??b.r??x.reps[0],1,'numeric')}${x.peso?contador('gk',x.barra?'Kg en total':'Kg por mano',coma(y.kg??an.kg??b.kg??(x.barra?10:5)),1,'decimal'):''}</div><p id="er" class="ch" role="alert" style="color:var(--mal);margin-top:6px"></p>${como}`;bt='<button class="bt sec" data-a="gsaltar">Saltar</button><button class="bt" data-a="gsig">Siguiente</button>'}
-  $('#gi').innerHTML=t;$('#gb').innerHTML=bt;HD.scrollTop=0;if(p.s)ticG()}
-function ticG(){if(!gu||gu.fin)return;const p=gu.p[gu.i],n=Date.now(),c=$('#pc');if(!c)return;
-  if(gu.iso){const s=Math.floor((n-gu.iso.t)/1e3)-5,[a,b]=EJ[p.ej].iso;c.textContent=s<0?-s:s;if(s!==gu.iso.s){gu.iso.s=s;$('#pa').textContent=s<0?'Ponete en posición':s<a?'Aguantá, respirando normal':s<b?'Ya llegaste al mínimo. Seguí si podés':'Máximo cumplido';if(s===0||s===a||s===b)vib(400)}return}
-  if(!p.s)return;if(!gu.pausa&&!gu.listo)gu.resto-=n-gu.u;gu.u=n;
-  if(gu.resto<=0&&!gu.listo){if(p.t==='c'){gu.listo=true;vib(600);$('#pa').textContent='Listo. Tocá Siguiente'}else{if(p.t==='a'){gu.h.push(gu.i);vib(300)}else vib(600);return avanzarG()}}
-  c.textContent=Math.max(0,Math.ceil(gu.resto/1e3))}
+  $('#gi').innerHTML=t;$('#gb').innerHTML=bt;HD.scrollTop=0;if(p.s||gu.corre)ticG()}
+function ticG(){if(!gu||gu.fin)return;const p=gu.p[gu.i],n=Date.now(),c=$('#pc');if(!c||!(p.s||gu.corre))return;let dt=gu.pausa?0:n-gu.u;gu.u=n;
+  if(gu.prep>0){gu.prep-=dt;if(gu.prep>0){const s=Math.ceil(gu.prep/1e3);c.textContent=s;$('#pa').textContent='Ponete en posición';if(s<=3&&s<gu.bip){gu.bip=s;sonar('cuenta')}return}dt=-gu.prep;gu.prep=0;gu.bip=99;vib(300);sonar('ya')}
+  gu.resto-=dt;if(p.t==='s')$('#pa').textContent=`De ${gu.obj} segundos. Aguantá, respirando normal`;
+  if(gu.resto<=0){if(p.t==='d'){vib(600);return avanzarG(true)}if(p.t==='a')gu.h.push(gu.i);else if(p.t==='s')anotarG(p,gu.obj,0);vib(600);sonar('fin');return avanzarG(true)}
+  const s=Math.ceil(gu.resto/1e3);if(p.t==='d'&&p.s>10&&s<=3&&s<gu.bip&&arrancaSolo(gu.p[gu.i+1])){gu.bip=s;sonar('cuenta')}
+  c.textContent=s}
 function finG(){const e=entG(),fa=N.faltanPasos(gu.p,e,gu),pl=N.planEntreno(S,gu.f);M.parar();vid=null;
   if(fa.length){gu.i=fa[0];gu.resto=0;guardarG();const c={};for(const i of fa)c[gu.p[i].ej]=(c[gu.p[i].ej]||0)+1;gu.fin=1;clearInterval(gu.id);HD.innerHTML=`${cabH('Quedó algo sin hacer')}<p class="av lim">Para que el día cuente falta:</p><div class="pan" style="padding:4px 18px">${Object.entries(c).map(([k,n])=>`<div class="li"><span class="g"><b>${EJ[k].n}</b></span><span class="t2">${n} ${pl.tipo==='fuerza'?(n===1?'serie':'series'):(n===1?'vez':'veces')}</span></div>`).join('')}</div><button class="bt" style="margin-top:16px" data-a="guiar" data-f="${gu.f}">Hacer lo que falta</button><button class="bt sec" style="margin-top:10px" data-a="cerrar">Dejarlo por ahora</button>`;return}
   delete e.g;if(!e.fin||!e.hora)e.fin=e.hora=N.ahora().m||1440;gu.fin=1;clearInterval(gu.id);guardar();vib(900);const t=Object.entries(e.sets||{}).filter(([k])=>pl.tipo==='fuerza'&&pl.b.flat().includes(k)).flatMap(([k,a])=>a.filter(z=>z&&z.ok).map(z=>[k,z])),rp=t.filter(([k])=>EJ[k].reps).reduce((a,[k,z])=>a+z.r*(EJ[k].porlado?2:1),0);
@@ -309,13 +327,15 @@ const Ac={
  saltades(){clearInterval(des);des=null;$('#ds').className='';if(nat)nat.pantalla(false);avisoMejora()},
  usar(){hoja(`${cabH('Banda y barra')}<section style="margin-top:8px"><h2>La banda</h2><div class="d3" id="d3"></div><ol><li><b>Revisala antes de cada uso.</b> Si tiene un corte, una grieta o una parte blanca o finita, no la uses. Mirá también la unión con las manijas.</li><li><b>Pisala con zapatillas de suela lisa</b>, con el medio del pie sobre la goma. Nunca con la punta ni descalzo.</li><li><b>Probá dos tirones suaves</b> antes de la primera serie para ver que no se mueve.</li><li><b>Cuanto más estirada, más cuesta.</b> Si no llegás a las repeticiones, juntá los pies. Si te sobra, separalos.</li><li><b>Volvé siempre lento.</b> Ahí trabaja el músculo, y nunca la sueltes estirada.</li><li><b>No la estires a más del doble de su largo</b> y no la apuntes a la cara.</li><li><b>Guardala a la sombra.</b> El sol de la terraza reseca la goma y la corta.</li></ol></section><section><h2>La barra</h2><ol><li>Uní las dos mancuernas con el tubo del medio: son 10 kg en total.</li><li><b>Ajustá bien las dos roscas y las tuercas de los discos</b>, y volvé a mirarlas entre series.</li><li>Agarrala con las manos a la misma distancia del centro, para que no se incline.</li></ol></section><button class="bt" style="margin-top:16px" data-a="cerrar">Entendido</button>`,1);vid=M.mostrar($('#d3'),'remobanda')},
  guiar(b){empezarG(b.dataset.f||f,!!b.dataset.todo)},
- gsig(){if(!gu||Date.now()-gu.desde<500)return;const p=gu.p[gu.i];if(p.t==='s'){const q=Math.round(num($('#gr').value)),kg=$('#gk')?num($('#gk').value):0;if(q<1||q>300||kg<0||kg>200){$('#er').textContent='Revisá las repeticiones y el peso. Si no la hiciste, tocá Saltar.';return}anotarG(p,q,kg)}avanzarG()},
- gsaltar(){if(gu&&Date.now()-gu.desde>=500)avanzarG()},
- gatras(){let i=gu.i-1;while(i>0&&gu.p[i].t==='d')i--;if(i>=0){gu.h=gu.h.filter(x=>x!==i);irG(i)}},
- gpausa(b){gu.pausa=!gu.pausa;gu.u=Date.now();b.textContent=gu.pausa?'Seguir':'Pausa';if(vid)vid.pausa=gu.pausa;guardarG()},
+ gsig(){if(!gu||Date.now()-gu.desde<500)return;callar();const p=gu.p[gu.i];if(p.t==='s'){const q=Math.round(num($('#gr').value)),kg=$('#gk')?num($('#gk').value):0;if(q<1||q>300||kg<0||kg>200){$('#er').textContent='Revisá las repeticiones y el peso. Si no la hiciste, tocá Saltar.';return}anotarG(p,q,kg)}avanzarG()},
+ gsaltar(){if(gu&&Date.now()-gu.desde>=500){callar();avanzarG()}},
+ gatras(){callar();let i=gu.i-1;while(i>0&&gu.p[i].t==='d')i--;if(i>=0){gu.h=gu.h.filter(x=>x!==i);irG(i)}},
+ gpausa(b){callar();gu.pausa=!gu.pausa;gu.u=Date.now();b.textContent=gu.pausa?'Seguir':'Pausa';if(vid)vid.pausa=gu.pausa;guardarG()},
  gmas(){gu.resto+=15e3;ticG()},
  gmm(b){const z=$('#'+b.dataset.i);z.value=coma(Math.max(0,num(z.value)+ +b.dataset.n))},
- giso(b){if(!gu.iso){gu.iso={t:Date.now()};$('#pc').hidden=false;b.textContent='Siguiente';ticG();return}const s=Math.floor((Date.now()-gu.iso.t)/1e3)-5;if(s<1)return;anotarG(gu.p[gu.i],s,0);avanzarG()},
+ giso(){const s=Math.round(num($('#gs2').value));if(s<5||s>300){$('#er').textContent='Poné entre 5 y 300 segundos.';return}callar();correrIso(s,5e3)},
+ gcorta(){if(!gu||!gu.corre||Date.now()-gu.desde<500)return;const s=gu.prep>0?0:Math.floor(gu.obj-gu.resto/1e3);callar();if(s<1)return irG(gu.i);anotarG(gu.p[gu.i],s,0);avanzarG()},
+ gson(){S.cfg.son=conSon()?0:1;guardar();textoSon();if(conSon()){prepararSon();sonar('ya')}else callar()},
  guia(b){guia=b.dataset.id;ver()},
  malestar(){const d=N.tocar(S,N.ahora().f);d.malestar=1;guardar();f=N.ahora().f;tab='hoy';ver(1)},
  verguia(){cerrar();tab='guia';guia='ayuno';ver(1)},
@@ -346,7 +366,7 @@ function avisoMejora(){const b=$('#ds');if(!mejora||!S.cfg||!libre())return;b.in
 Ac.mejorar=()=>nat.actualizar();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mejora&&libre())nat.actualizar()});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
-document.addEventListener('visibilitychange',()=>{if(!gu||gu.fin||!document.hidden)return;const p=gu.p[gu.i],b=H.querySelector('[data-a=gpausa]');if(b&&!gu.pausa&&!gu.listo&&p.t!=='d')Ac.gpausa(b);else guardarG()});
+document.addEventListener('visibilitychange',()=>{if(!gu||gu.fin||!document.hidden)return;const p=gu.p[gu.i],b=H.querySelector('[data-a=gpausa]');callar();if(b&&!gu.pausa&&p.t!=='d')Ac.gpausa(b);else guardarG()});
 // ---------- arranque ----------
 let fv=N.ahora().f;
 // A medianoche pasa al día nuevo, salvo que haya un entreno a medias o algo abierto: eso se termina en su día.
