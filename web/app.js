@@ -12,7 +12,7 @@ let S=leer();
 function leer(){for(const f of[()=>nat&&nat.leer(),()=>localStorage.getItem('c27')]){try{const s=f();if(s){const o=JSON.parse(s);if(o&&o.v===1)return N.migrar(o)}}catch(e){}}return N.nuevo()}
 function guardar(){const s=JSON.stringify(S);try{localStorage.setItem('c27',s)}catch(e){}if(nat)nat.guardar(s)}
 const programar=()=>{if(nat&&S.cfg)nat.programar(JSON.stringify(N.avisos(S)))};
-let tab='hoy',f=N.ahora().f,filtro='Todos',busca='',guia='ayuno',mesCal=null;
+let tab='hoy',f=N.ahora().f,filtro='Todos',busca='',guia='ayuno',mesCal=null,diaH=null,prog='cuerpo';
 const D=()=>N.dia(S,f),T=()=>N.tocar(S,f);
 // ---------- iconos ----------
 const I={hoy:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',comidas:'<path d="M7 3v7a2.5 2.5 0 0 1-5 0V3M4.500 12.500V21M17 21v-7h-3V8c0-3 1.500-5 3-5z"/>',entreno:'<path d="M3 9v6M6.500 6v12M17.500 6v12M21 9v6M6.500 12h11"/>',progreso:'<path d="M3 20h18M4 6l5 5 4-3 7 8"/>',guia:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6M9 13h6"/>',
@@ -23,10 +23,11 @@ const SEM=['Prohibido','Limitado','Permitido'],sem=v=>`<span class="sem v${v}">$
 const mk=s=>`<span class="mk ${s}">${s==='ok'?'✓':s==='mal'?'✕':''}</span>`;
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const nomDia=x=>{const h=N.ahora().f;if(x===h)return'Hoy';if(x===mas(h,-1))return'Ayer';const d=deIso(x);return`${DIAS[d.getDay()][0].toUpperCase()+DIAS[d.getDay()].slice(1)} ${d.getDate()}/${d.getMonth()+1}`};
+const fechaLarga=x=>{const d=deIso(x);return`${d.getDate()} de ${MES[d.getMonth()]} de ${d.getFullYear()}`};
 const cabDia=()=>`<div class="cab">${ib('dia','izq','Día anterior','data-n="-1"')}<h1>${nomDia(f)}</h1>${ib('dia','der','Día siguiente',`data-n="1" ${f>=N.ahora().f?'disabled style="opacity:.25"':''}`)}</div>`;
 const barra=(v,m,mal)=>`<div class="bar ${mal?'mal':''}"><i style="width:${Math.min(100,v/m*100)}%"></i></div>`;
 // ---------- reloj de ayuno ----------
-function estadoAyuno(){const e=N.estado(S);return e.come?{...e,t:'Podés comer',g:e.falta,s:`Hasta las ${hhmm(e.hasta)}`}:{...e,t:'Llevás en ayunas',g:e.lleva,s:`Faltan ${dur(e.falta)}<br>Comés a las ${hhmm(e.abre)}`}}
+function estadoAyuno(){const e=N.estado(S);return e.sigue?{...e,t:'Llevás en ayunas',g:e.lleva,s:`Ya podés comer<br>Hasta las ${hhmm(e.hasta)}`}:e.come?{...e,t:'Podés comer',g:e.falta,s:`Hasta las ${hhmm(e.hasta)}`}:{...e,t:'Llevás en ayunas',g:e.lleva,s:`Faltan ${dur(e.falta)}<br>Comés a las ${hhmm(e.abre)}`}}
 function botonAyuno(){const e=N.estado(S),d=S.dias[e.dia];if(!e.come&&d&&d.finPlan!=null)return`<div class="av fila sep"><span>Empezaste el ayuno a las ${hhmm(d.win[1])}, solo por hoy. Vas a hacer ${dur(e.lleva+e.falta)} h.</span><button class="cp" data-a="ayunox">Deshacer</button></div>`;
   return N.puedeEmpezar(e)?'<button class="bt sec" style="margin-top:14px" data-a="ayuno">Empecé el ayuno ahora</button>':''}
 const dur=m=>`${Math.floor(m/60)}:${p2(m%60)}`;
@@ -43,8 +44,8 @@ const vistas={
   ${esHoy?dial()+botonAyuno():''}${esHoy&&mas(n,-1)>=S.cfg.inicio&&!N.dia(S,mas(n,-1)).cerrado&&N.ahora().m<720?`<div class="av fila sep"><span>El día de ayer quedó sin cerrar.</span><button class="cp on" data-a="ir" data-f="${mas(n,-1)}">Ver ayer</button></div>`:''}${pre?`<p class="av">Arrancás el ${nomDia(S.cfg.inicio).toLowerCase()}. Lo que anotes antes sirve de práctica.</p>`:''}
   <section><h2>Tomé</h2><div class="beb">${BEB.map(b=>`<button data-a="beb" data-id="${b.id}"><span class="num">${d.beb.filter(x=>x.id===b.id).length}</span>${b.n}</button>`).join('')}</div>
   <div class="fila sep ch t2" style="margin-top:8px"><span>Sin azúcar ni leche. Cada agua son 250 ml.</span>${d.beb.length?`<button data-a="bebx" style="min-height:44px;color:var(--v4)">Deshacer</button>`:''}</div></section>
-  <section><div class="fila sep"><h2>${ok} de 10</h2><span class="ch t2">${ra?`<b class="oro num" style="font-size:20px">${ra}</b> ${ra===1?'día cumplido':'días seguidos'}`:'La racha empieza con 10 de 10'}</span></div>
-  <div class="pan" style="padding:4px 18px">${ps.map(p=>`<button class="li" data-a="punto" data-id="${p.id}">${mk(p.s)}<span class="g"><b>${p.n}</b><small>${esc(p.x)}</small></span></button>`).join('')}</div></section>`},
+  <section><div class="fila sep"><h2>${ok} de 10</h2><span class="ch t2">${ra?`<b class="oro num" style="font-size:20px">${ra}</b> ${ra===1?'día cumplido':'días seguidos'}`:'La racha empieza con 10 de 10'}</span></div><button class="bt sec" style="margin:10px 0 0;min-height:48px" data-a="histo">Ver historial por día y mes</button>
+  <div class="pan" style="padding:4px 18px;margin-top:10px">${ps.map(p=>`<button class="li" data-a="punto" data-id="${p.id}">${mk(p.s)}<span class="g"><b>${p.n}</b><small>${esc(p.x)}</small></span></button>`).join('')}</div></section>`},
  comidas(){const d=D(),K=N.kcalMeta(S,f),k=N.suma(d,'k'),g=N.suma(d,'g'),[a,b]=N.ventana(S,f),me=MENU[deIso(f).getDay()],hs=[a,Math.round((a+b)/2/30)*30,b-45];
   return cabDia()+`<div class="pan dos"><div><span class="num" style="font-size:32px">${k}</span><span class="t2"> / ${K} kcal</span>${barra(k,K,k>K*1.05)}</div><div><span class="num" style="font-size:32px">${g}</span><span class="t2"> / ${N.prot(S)} g proteína</span>${barra(g,N.prot(S))}</div></div>
   <button class="bt" style="margin-top:14px" data-a="sumar">Anotar lo que comí</button>
@@ -59,9 +60,9 @@ const vistas={
   :`<button class="bt" style="margin-top:16px" data-a="circuito">${h?'Repetir':'Empezar'}</button><section><h2>${p.rondas} vueltas</h2><p class="t2 ch">${p.on} segundos de trabajo y ${p.off} de descanso. El teléfono vibra en cada cambio, sin sonido.</p><div class="pan" style="padding:4px 18px;margin-top:8px">${p.c.map(fila).join('')}</div></section>`}
   <p class="av lim">Pará si sentís dolor en el pecho, mareo, falta de aire que no baja o dolor articular fuerte.</p>`},
  progreso(){const ks=Object.keys(S.dias).filter(k=>S.dias[k].peso).sort(),h=N.ahora().f,u=ks.length?S.dias[ks.at(-1)].peso:S.cfg.peso0,baj=S.cfg.peso0-u;
-  return`<div class="cab"><h1>Progreso</h1></div><div class="pan dos"><div><span class="t2 ch">Peso actual</span><div><span class="num" style="font-size:40px">${coma(u)}</span> kg</div></div><div><span class="t2 ch">${baj>=0?'Bajaste':'Subiste'}</span><div><span class="num" style="font-size:40px">${coma(Math.abs(baj))}</span> kg</div></div></div>
+  const chp=`<div class="cab"><h1>Progreso</h1></div><div class="chs" style="margin-top:0">${[['cuerpo','Peso y fotos'],['hist','Historial']].map(x=>`<button class="cp ${prog===x[0]?'on':''}" data-a="prog" data-id="${x[0]}">${x[1]}</button>`).join('')}</div>`;if(prog==='hist')return chp+historial();
+  return chp+`<div class="pan dos"><div><span class="t2 ch">Peso actual</span><div><span class="num" style="font-size:40px">${coma(u)}</span> kg</div></div><div><span class="t2 ch">${baj>=0?'Bajaste':'Subiste'}</span><div><span class="num" style="font-size:40px">${coma(Math.abs(baj))}</span> kg</div></div></div>
   ${ritmo(ks)}<section><h2>Peso y meta</h2>${grafico(ks)}</section>
-  <section><h2>Días cumplidos</h2>${calendario(h)}</section>
   <section><div class="fila sep"><h2>Medidas</h2><button class="cp on" data-a="medir">Agregar</button></div>${S.med.length?`<div class="pan" style="padding:4px 18px">${[...S.med].reverse().slice(0,8).map(m=>`<div class="li"><span class="g"><b>${nomDia(m.f)}</b><small>${MED.filter(x=>m[x[0]]).map(x=>`${x[1]} ${coma(m[x[0]])}`).join(', ')} cm</small></span></div>`).join('')}</div>`:'<p class="t2">Medite cada 2 semanas. La cintura muestra cambios cuando la balanza se frena.</p>'}</section>
   <section><div class="fila sep"><h2>Fotos</h2><button class="cp on" data-a="foto">Agregar</button></div><p class="t2 ch">Una por mes, misma luz y misma pose. Agregalas de a una. Quedan solo en tu teléfono.</p><p id="efo" class="ch" role="status" style="margin-top:8px">${avisoFoto}</p><div class="fts" id="fts" style="margin-top:10px"></div></section>
   ${ks.length?`<section><h2>Registro de peso</h2><div class="pan" style="padding:4px 18px">${ks.slice(-14).reverse().map(k=>`<div class="li" style="min-height:48px"><span class="g">${nomDia(k)}</span><span class="num" style="font-size:19px">${coma(S.dias[k].peso)} kg</span></div>`).join('')}</div></section>`:''}`},
@@ -95,14 +96,21 @@ function grafico(ks){const h=N.ahora().f,a=S.cfg.inicio,b=[mas(a,56),mas(h,14)].
 document.addEventListener('pointermove',tocaGraf);document.addEventListener('pointerdown',tocaGraf);
 function tocaGraf(e){const G=e.target.closest&&e.target.closest('.graf');if(!G||!gd||!gd.Q.length)return;const r=G.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*gd.W;let i=0;gd.Q.forEach((k,j)=>{if(Math.abs(gd.x(k)-px)<Math.abs(gd.x(gd.Q[i])-px))i=j});
   const k=gd.Q[i],c=G.querySelector('#cruz'),t=G.querySelector('.tip'),X=gd.x(k);c.setAttribute('x1',X);c.setAttribute('x2',X);c.style.display='';t.style.display='block';t.innerHTML=`<b>${coma(S.dias[k].peso)} kg</b> ${nomDia(k)}<br>Promedio ${coma(gd.pm[i])}, meta ${coma(N.metaPeso(S,k))}`;const l=X/gd.W*r.width;t.style.left=Math.max(0,Math.min(r.width-t.offsetWidth,l-t.offsetWidth/2))+'px'}
-function calendario(h){mesCal=mesCal||h.slice(0,7);const[a,m]=mesCal.split('-').map(Number),n=new Date(a,m,0).getDate(),o=(new Date(a,m-1,1).getDay()+6)%7;let c='';
-  for(let i=1;i<=n;i++){const k=`${mesCal}-${p2(i)}`,fut=k>h||k<S.cfg.inicio,ok=!fut&&N.cumplido(S,k);c+=`<button data-a="ir" data-f="${k}" class="${ok?'ok':!fut&&k<h?'mal':''} ${k===h?'hoy':''}" ${fut?'disabled':''} aria-label="${i}: ${ok?'cumplido':fut?'sin datos':k===h?'en curso':'no cumplido'}">${i}</button>`}
-  return`<div class="fila sep">${ib('mes','izq','Mes anterior','data-n="-1"')}<b>${MES[m-1]} ${a}</b>${ib('mes','der','Mes siguiente','data-n="1"')}</div><div class="cal">${['L','M','M','J','V','S','D'].map(x=>`<span class="t2 ch">${x}</span>`).join('')}${o?`<span style="grid-column:span ${o}"></span>`:''}${c}</div><p class="t2 ch" style="margin-top:8px">Violeta: 10 de 10. Rojo: faltó algo. Tocá un día para ver qué.</p>`}
+const nomMes=k=>{const[a,m]=k.split('-').map(Number);return`${MES[m-1]} ${a}`};
+function calendario(h){const[a,m]=mesCal.split('-').map(Number),n=new Date(a,m,0).getDate(),o=(new Date(a,m-1,1).getDay()+6)%7,ms=N.meses(S);let c='';
+  for(let i=1;i<=n;i++){const k=`${mesCal}-${p2(i)}`,fut=k>h||k<S.cfg.inicio,q=fut?0:N.puntaje(S,k);c+=`<button data-a="diah" data-f="${k}" class="${fut?'':`n${q===10?4:q>6?3:q>3?2:1}`} ${k===h?'hoy':''} ${k===diaH?'sel':''}" ${fut?'disabled':''} aria-label="${i}: ${fut?'sin datos':`${q} de 10${k===h?', en curso':''}`}">${i}${fut?'':`<small>${q===10?'✓ 10':q}</small>`}</button>`}
+  return`<div class="fila sep">${ib('mes','izq','Mes anterior',`data-n="-1" ${mesCal<=ms.at(-1)?'disabled style="opacity:.25"':''}`)}<h2>${nomMes(mesCal)}</h2>${ib('mes','der','Mes siguiente',`data-n="1" ${mesCal>=h.slice(0,7)?'disabled style="opacity:.25"':''}`)}</div><div class="cal" style="margin-top:6px">${['L','M','M','J','V','S','D'].map(x=>`<span class="t2 ch">${x}</span>`).join('')}${o?`<span style="grid-column:span ${o}"></span>`:''}${c}</div><p class="t2 ch" style="margin-top:8px">El número chico son los puntos de 10. Tocá un día para ver el detalle.</p>`}
+function historial(){const h=N.ahora().f;if(h<S.cfg.inicio)return`<p class="av">El historial empieza el ${nomDia(S.cfg.inicio).toLowerCase()}.</p>`;mesCal=mesCal||h.slice(0,7);diaH=diaH||h;const r=N.resumenMes(S,mesCal),d=N.dia(S,diaH),ps=N.puntos(S,diaH),ok=ps.filter(p=>p.s==='ok').length;
+  return`<section style="margin-top:14px">${calendario(h)}</section>
+  <section><div class="fila sep"><h2>${nomDia(diaH)}: ${ok} de 10</h2><button class="cp on" data-a="ir" data-f="${diaH}">Abrir día</button></div>${diaH===h?'<p class="t2 ch">En curso: todavía podés sumar puntos.</p>':''}<div class="pan" style="padding:4px 18px;margin-top:8px">${ps.map(p=>`<div class="li">${mk(p.s)}<span class="g"><b>${p.n}</b><small>${esc(p.x)}</small></span></div>`).join('')}</div>${d.com.length?`<div class="pan"><h3>Lo que comiste</h3><p class="ch" style="margin-top:6px">${[...d.com].sort((x,y)=>x.t-y.t).map(x=>`<span class="num">${hhmm(x.t)}</span> ${esc(x.n)}`).join('<br>')}</p></div>`:''}<div id="fdia"></div></section>
+  <section><h2>${nomMes(mesCal)} en total</h2><div class="pan dos"><div><span class="t2 ch">Días con 10 de 10</span><div><span class="num" style="font-size:36px">${r.ok}</span> de ${r.dias}</div></div><div><span class="t2 ch">Promedio por día</span><div><span class="num" style="font-size:36px">${r.prom==null?'–':coma(r.prom)}</span>${r.prom==null?'':' de 10'}</div></div></div>${r.dias?'':'<p class="t2 ch" style="margin-top:8px">Hoy entra en el total cuando termine el día.</p>'}
+  <div class="pan">${Object.values(r.por).map(o=>`<div style="padding:8px 0"><div class="fila sep ch"><span>${o.n}</span><span class="t2">${o.de?`${o.ok} de ${o.de}`:'en curso'}</span></div>${barra(o.ok,o.de||1)}</div>`).join('')}</div></section>
+  <section><h2>Mes por mes</h2><div class="pan" style="padding:4px 18px">${N.meses(S).map(k=>{const q=N.resumenMes(S,k);return`<button class="li" data-a="irmes" data-m="${k}"><span class="g"><b>${nomMes(k)[0].toUpperCase()+nomMes(k).slice(1)}</b><small>${q.dias?`${q.ok} de ${q.dias} ${q.dias===1?'día cumplido':'días cumplidos'}, promedio ${coma(q.prom)}`:'En curso'}</small></span></button>`}).join('')}</div></section>`}
 const MED=[['cintura','Cintura'],['pecho','Pecho'],['brazo','Brazo'],['muslo','Muslo']];
 // ---------- dibujo ----------
 let vez=0;
 function ver(arriba){if(!S.cfg)return bienvenida();V.innerHTML=vistas[tab]();$('#n').innerHTML=[['hoy','Hoy'],['comidas','Comidas'],['entreno','Entreno'],['progreso','Progreso'],['guia','Guía']].map(([k,n])=>`<button data-a="tab" data-id="${k}" class="${tab===k?'on':''}" ${tab===k?'aria-current="page"':''}>${ic(k)}${n}</button>`).join('');
-  if(arriba)scrollTo(0,0);if(tab==='progreso')verFotos();miniaturas(++vez)}
+  if(arriba)scrollTo(0,0);if(tab==='progreso'){if(prog==='hist')fotosDelDia(diaH);else verFotos()}miniaturas(++vez)}
 function miniaturas(v){const q=[...document.querySelectorAll('img[data-foto]:not([src])')];const s=()=>{const i=q.shift();if(!i||v!==vez||H.classList.contains('on'))return;const u=M.foto(i.dataset.foto);if(u)i.src=u;setTimeout(s,8)};setTimeout(s,30)}
 function hoja(html,full){M.parar();HD.innerHTML=html;H.className='on'+(full?' full':'');HD.scrollTop=0;document.body.style.overflow='hidden'}
 function cerrar(){M.parar();pararPlay();H.className='';HD.innerHTML='';document.body.style.overflow='';ver();avisoMejora()}
@@ -149,7 +157,10 @@ const ent=()=>{const d=T();return d.ent=d.ent||{sets:{}}};
 // ---------- fotos (IndexedDB) ----------
 const bd=()=>new Promise((o,x)=>{const r=indexedDB.open('fotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'id'});r.onsuccess=()=>o(r.result);r.onerror=()=>x(r.error)});
 const tx=async(m,fn)=>{const b=await bd();return new Promise((o,x)=>{const t=b.transaction('f',m),r=fn(t.objectStore('f'));t.oncomplete=()=>o(r.result);t.onerror=()=>x(t.error)})};
-async function verFotos(){try{const a=(await tx('readonly',s=>s.getAll())).sort((x,y)=>x.id-y.id),z=$('#fts');if(!z)return;z.innerHTML=a.map(x=>`<button data-a="verfoto" data-id="${x.id}"><img alt="Foto del ${nomDia(x.f)}" src="${esc(x.d)}"><span class="ch t2">${nomDia(x.f)}${x.p?`, ${coma(x.p)} kg`:''}</span></button>`).join('')}catch(e){}}
+const tarjetaFoto=x=>`<img alt="Foto del ${fechaLarga(x.f)}" src="${esc(x.d)}"><span class="ch" style="display:block;margin-top:6px">${fechaLarga(x.f)}</span>${x.p?`<span class="ch t2">${coma(x.p)} kg</span>`:''}`;
+// Las fotos de un día, dentro del historial.
+async function fotosDelDia(k){try{const a=(await tx('readonly',s=>s.getAll())).filter(x=>x.f===k).sort((x,y)=>x.id-y.id),z=$('#fdia');if(!z||k!==diaH)return;z.innerHTML=a.length?`<div class="pan"><h3 style="margin-bottom:8px">Fotos de ese día</h3><div class="fts">${a.map(x=>`<button data-a="verfoto" data-id="${x.id}">${tarjetaFoto(x)}</button>`).join('')}</div></div>`:''}catch(e){}}
+async function verFotos(){try{const a=(await tx('readonly',s=>s.getAll())).sort((x,y)=>x.id-y.id),z=$('#fts');if(!z)return;z.innerHTML=a.map(x=>`<button data-a="verfoto" data-id="${x.id}">${tarjetaFoto(x)}</button>`).join('')}catch(e){}}
 // El selector vive fuera de la pantalla: al volver de la galería la vista se redibuja y, si estuviera adentro, la foto se perdería.
 let avisoFoto='',eligiendo=false;const FI=document.createElement('input');FI.type='file';FI.accept='image/*';FI.multiple=true;FI.style.display='none';document.body.append(FI);
 const decirFoto=t=>{avisoFoto=t;const z=$('#efo');if(z)z.textContent=t};
@@ -170,6 +181,14 @@ function hAjustes(){const c=S.cfg,e=nat?JSON.parse(nat.estadoAvisos()):null;hoja
   <section><h2>Copia de seguridad</h2><p class="t2 ch">Tus datos viven solo en este teléfono. Guardá una copia por semana: incluye registros y fotos.</p><button class="bt sec" style="margin-top:10px" data-a="exportar">Guardar copia en Descargas</button><label class="bt sec" style="margin-top:10px;cursor:pointer">Restaurar una copia<input type="file" accept=".json,application/json,application/octet-stream,text/plain" data-c="importar" style="display:none"></label><p id="cop" class="ch" style="margin-top:8px"></p></section><p class="t2 ch" style="margin-top:24px">Versión ${nat&&nat.version?nat.version():'de prueba'}. Las mejoras se bajan solas al abrir la app; tus registros y fotos no se suben a ningún lado.</p>`,1)}
 let pend=null;
 async function importar(file){const z=$('#cop');try{const o=JSON.parse(await file.text());if(!o.datos||o.datos.v!==1||!o.datos.cfg||typeof o.datos.dias!=='object')throw 0;pend=o;z.innerHTML=`La copia tiene ${Object.keys(o.datos.dias).length} días. Reemplaza todo lo que hay ahora en la app.<button class="bt pel" style="margin-top:8px" data-a="okimp">Reemplazar mis datos</button>`}catch(e){z.textContent='Ese archivo no es una copia de esta app.'}}
+// Al cambiar de mes muestra hoy, o el último día de ese mes.
+const elDia=m=>{const h=N.ahora().f;if(h.startsWith(m))return h;const[a,n]=m.split('-').map(Number);return`${m}-${p2(new Date(a,n,0).getDate())}`};
+function tildarAyuno(){const d=D(),p=N.puntos(S,f).find(x=>x.id==='ayuno'),info=t=>hoja(`${cabH('Ayuno')}<p>${t}</p><button class="bt sec" style="margin-top:16px" data-a="verguia">Qué puedo tomar en ayunas</button>`);
+  if(d.ayuno){delete T().ayuno;guardar();return ver()}
+  if(N.ayunoOk(S,f))return info(`${p.x}. Ya está cumplido.`);
+  if(!N.llegoHora(S,f))return info(`Todavía no: el ayuno de hoy se cumple a las ${hhmm(N.ventana(S,f)[0])}. Desde esa hora lo podés tildar, aunque no comas enseguida.`);
+  if(p.s==='mal'&&p.x.startsWith('Comiste'))return info(`${p.x}, fuera de tu horario, así que el ayuno de este día no cuenta. Si cargaste mal la hora, corregila en Comidas.`);
+  T().ayuno=N.ahora().m||1;vib(40);guardar();ver()}
 // ---------- acciones ----------
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const campo=(t,id,val,ex='')=>`<label class="c" style="margin-top:12px">${t}<input id="${id}" value="${val}" ${ex}></label>`;
@@ -177,13 +196,14 @@ const Ac={
  ayuno(){N.empezarAyuno(S);vib(40);guardar();ver()},ayunox(){N.deshacerAyuno(S,N.estado(S).dia);guardar();ver()},
  tab(b){tab=b.dataset.id;if(tab==='hoy')f=N.ahora().f;horaCom=null;busca='';ver(1)},cerrar,ajustes:hAjustes,
  dia(b){const n=mas(f,+b.dataset.n);if(n<=N.ahora().f)f=n;horaCom=null;ver()},ir(b){f=b.dataset.f;tab='hoy';ver(1)},
- mes(b){const[a,m]=mesCal.split('-').map(Number),d=new Date(a,m-1+ +b.dataset.n,1);mesCal=`${d.getFullYear()}-${p2(d.getMonth()+1)}`;ver()},
+ prog(b){prog=b.dataset.id;diaH=mesCal=null;ver(1)},histo(){tab='progreso';prog='hist';diaH=mesCal=null;ver(1)},diah(b){diaH=b.dataset.f;ver()},irmes(b){mesCal=b.dataset.m;diaH=elDia(mesCal);ver(1)},
+ mes(b){const[a,m]=mesCal.split('-').map(Number),d=new Date(a,m-1+ +b.dataset.n,1);mesCal=`${d.getFullYear()}-${p2(d.getMonth()+1)}`;diaH=elDia(mesCal);ver()},
  beb(b){const x=BEB.find(y=>y.id===b.dataset.id),n=N.ahora();T().beb.push({id:x.id,t:f===n.f?n.m:720,...(x.ml?{ml:x.ml}:{})});vib(30);guardar();ver()},bebx(){T().beb.pop();guardar();ver()},
  punto(b){const i=b.dataset.id,d=D();
   if(i==='peso')hoja(cabH('Peso')+campo('Kg, en ayunas','ip',d.peso?coma(d.peso):'','inputmode="decimal" autofocus')+'<p id="er" class="ch" style="color:var(--mal);margin:8px 0"></p><button class="bt" data-a="okpeso">Guardar</button>');
   else if(i==='sueno')hoja(cabH('Cuánto dormiste')+`<div class="chs" style="flex-wrap:wrap;overflow:visible">${[4,5,5.5,6,6.5,7,7.5,8,9].map(h=>`<button class="cp ${d.sueno===h?'on':''}" data-a="oksueno" data-n="${h}">${coma(h)} h</button>`).join('')}</div>`);
   else if(i==='cierre'){if(d.cerrado){T().cerrado=false;guardar();return ver()}const p=N.puntos(S,f).filter(x=>x.s!=='ok'&&!['cierre','ayuno','rojos'].includes(x.id));hoja(cabH('Cerrar el día')+(p.length?`<p class="av mal">Todavía falta: ${p.map(x=>x.n.toLowerCase()).join(', ')}. Si cerrás así, el día no cuenta.</p>`:'<p class="av">Está todo. Buen trabajo.</p>')+'<p style="margin:16px 0">Confirmo que anoté todo lo que comí y tomé, sin guardarme nada.</p><button class="bt" data-a="okcierre">Cerrar el día</button>')}
-  else if(i==='ent'){tab='entreno';ver(1)}else if(i==='agua')Ac.beb({dataset:{id:'agua'}});else if(i==='ayuno'){tab='guia';guia='ayuno';ver(1)}else{tab='comidas';ver(1)}},
+  else if(i==='ent'){tab='entreno';ver(1)}else if(i==='agua')Ac.beb({dataset:{id:'agua'}});else if(i==='ayuno')tildarAyuno();else{tab='comidas';ver(1)}},
  okpeso(){const p=num($('#ip').value);if(p<50||p>250){$('#er').textContent='Poné un peso entre 50 y 250 kg.';return}T().peso=p;guardar();cerrar()},
  oksueno(b){T().sueno=+b.dataset.n;guardar();cerrar()},okcierre(){T().cerrado=true;guardar();cerrar()},
  sumar(){horaCom=null;filtro='Todos';hSumar()},fil(b){filtro=b.dataset.id;const q=HD.querySelector('[data-i=com]').value;HD.querySelectorAll('[data-a=fil]').forEach(x=>x.classList.toggle('on',x===b));listaCom(q)},
@@ -203,10 +223,11 @@ const Ac={
  ppausa(b){pl.pausa=!pl.pausa;b.textContent=pl.pausa?'Seguir':'Pausa';if(vid)vid.pausa=pl.pausa},psalta(){if(!pl.pasos[pl.i].des)pl.salto++;sig()},
  guia(b){guia=b.dataset.id;ver()},
  malestar(){const d=N.tocar(S,N.ahora().f);d.malestar=1;guardar();f=N.ahora().f;tab='hoy';ver(1)},
+ verguia(){cerrar();tab='guia';guia='ayuno';ver(1)},
  foto(){decirFoto('');eligiendo=true;FI.click()},
  medir(){hoja(cabH('Medidas en cm')+MED.map(([k,n])=>campo(n,'m'+k,'','inputmode="decimal"')).join('')+'<button class="bt" style="margin-top:16px" data-a="okmed">Guardar</button>')},
  okmed(){const h=N.ahora().f,m={f:h};MED.forEach(([k])=>{const v=num($('#m'+k).value);if(v>0)m[k]=v});if(Object.keys(m).length>1){S.med=S.med.filter(x=>x.f!==h).concat(m);guardar()}cerrar()},
- async verfoto(b){const x=await tx('readonly',s=>s.get(+b.dataset.id));hoja(`${cabH(nomDia(x.f))}<img alt="" src="${esc(x.d)}" style="width:100%;border-radius:14px"><button class="bt pel" style="margin-top:12px" data-a="borfoto" data-id="${x.id}">Borrar foto</button>`,1)},
+ async verfoto(b){const x=await tx('readonly',s=>s.get(+b.dataset.id));hoja(`${cabH(fechaLarga(x.f))}<img alt="" src="${esc(x.d)}" style="width:100%;border-radius:14px"><button class="bt pel" style="margin-top:12px" data-a="borfoto" data-id="${x.id}">Borrar foto</button>`,1)},
  async borfoto(b){await tx('readwrite',s=>s.delete(+b.dataset.id));cerrar()},
  permiso(){nat.pedirPermiso()},probar(b){if(nat)nat.probar();b.textContent=nat?'Enviado. Si no lo ves, revisá el permiso.':'Los avisos funcionan en la app instalada.'},
  okaj(){const ini=N.aMin($('#aini').value||'16:00'),fin=minFin($('#afin').value||'00:00',ini),er=vent(ini,fin);if(er){$('#er').textContent=er;return}const c=S.cfg;if(c.ini!==ini||c.fin!==fin)N.cambiarHorario(S,ini,fin);c.ent=N.aMin($('#aent').value||'22:30');AV.forEach(([k,,h])=>{c.av[k]=$('#av'+k).checked?1:0;if(h&&$('#h'+k).value)c[h]=N.aMin($('#h'+k).value)});guardar();programar();cerrar()},

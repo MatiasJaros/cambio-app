@@ -23,10 +23,14 @@ export const enHora=(S,f,t)=>{const[a,b]=ventana(S,f);return(t>=a&&t<=b)||t<=col
 export function estado(S,n=ahora()){const{f,m}=n,[a,b]=ventana(S,f),c=cola(S,f),man=ventana(S,mas(f,1))[0];
   if(m<c)return{come:1,falta:c-m,hasta:c,dia:mas(f,-1),a,b:c,m};
   if(m<a)return{come:0,lleva:m-c,falta:a-m,abre:a,dia:mas(f,-1),a,b:c,m};
-  if(m<b)return{come:1,falta:b-m,hasta:b,dia:f,a,b,m};
+  if(m<b)return{come:1,falta:b-m,hasta:b,dia:f,a,b,m,sigue:primera(S,f)==null,lleva:m-c};
   return{come:0,lleva:m-b,falta:1440-m+man,abre:man,dia:f,a:man,b,m}}
+// Primera comida después de que abre el horario, y cuánto duró el ayuno que terminó ese día (minutos).
+export const primera=(S,f)=>{const a=ventana(S,f)[0],t=dia(S,f).com.filter(x=>x.k>0&&x.t>=a).map(x=>x.t);return t.length?Math.min(...t):null};
+export function duracion(S,f,n=ahora()){const t=primera(S,f);if(t!=null)return t-cola(S,f);return f===n.f&&n.m>=ventana(S,f)[0]?n.m-cola(S,f):null}
+export const llegoHora=(S,f,n=ahora())=>f<n.f||(f===n.f&&n.m>=ventana(S,f)[0]);
 // Cambia el inicio del ayuno solo en el día al que corresponde; el horario fijo no se toca.
-export const puedeEmpezar=e=>!!e.come||e.lleva<=240;
+export const puedeEmpezar=e=>e.come?!e.sigue:e.lleva<=240;
 export function empezarAyuno(S,n=ahora()){const e=estado(S,n);if(!puedeEmpezar(e))return;const d=tocar(S,e.dia);if(d.finPlan==null)d.finPlan=d.win[1];d.win=[d.win[0],e.dia===n.f?n.m:n.m+1440]}
 export function deshacerAyuno(S,f){const d=S.dias[f];if(d&&d.finPlan!=null){d.win=[d.win[0],d.finPlan];delete d.finPlan}}
 // Cambio de horario fijo: respeta lo que ya pasó anoche y lo que ya se comió hoy.
@@ -60,14 +64,25 @@ export function puntos(S,f){const d=dia(S,f),[a,b]=ventana(S,f),K=kcalMeta(S,f),
   return[
    {id:'peso',n:'Pesarme',x:d.peso?`${coma(d.peso)} kg`:'En ayunas, después del baño',s:e(!!d.peso)},
    {id:'sueno',n:'Anotar cuánto dormí',x:d.sueno?`${coma(d.sueno)} h${d.sueno<7?', apuntá a 7 o más':''}`:'Horas de anoche',s:e(!!d.sueno)},
-   {id:'ayuno',n:'Cumplir el ayuno',x:d.malestar?'Cortado por malestar, no cuenta como falla':fuera.length?`Comiste a las ${hhmm(fuera[0].t)}`:`Comer solo de ${hhmm(a)} a ${hhmm(b)}`,s:e(d.cerrado&&d.com.length>0,fuera.length>0&&!d.malestar)},
+   {id:'ayuno',n:'Cumplir el ayuno',x:d.malestar?'Cortado por malestar, no cuenta como falla':fuera.length?`Comiste a las ${hhmm(fuera[0].t)}`:durA(S,f)||(llegoHora(S,f)?'Llegaste a la hora: tocá para tildarlo':`Hasta las ${hhmm(a)}`),s:e(ayunoOk(S,f),fuera.length>0&&!d.malestar)},
    {id:'comidas',n:'Registrar las comidas',x:`${nComidas(d)} de 2 como mínimo`,s:e(nComidas(d)>=2)},
    {id:'kcal',n:'Calorías en rango',x:`${k} de ${K}`,s:e(k>=1400&&k>=K*.75&&k<=K*1.05,k>K*1.05)},
    {id:'prot',n:'Llegar a la proteína',x:`${g} de ${prot(S)} g`,s:e(g>=prot(S)-10)},
-   {id:'rojos',n:'Nada prohibido',x:rojos.length?rojos[0].n:'Ningún alimento de la lista roja',s:e(d.cerrado,rojos.length>0)},
+   {id:'rojos',n:'Nada prohibido',x:rojos.length?rojos[0].n:d.cerrado?'Ningún alimento de la lista roja':'Se tilda al cerrar el día',s:e(d.cerrado,rojos.length>0)},
    {id:'agua',n:'Tomar agua',x:`${coma(w/1000)} de ${coma(AGUA/1000)} L`,s:e(w>=AGUA)},
    {id:'ent',n:'Entrenar',x:planEntreno(S,f).t,s:e(entrenoHecho(S,f))},
    {id:'cierre',n:'Cerrar el día',x:d.cerrado?'Cerrado':'Confirmo que anoté todo',s:e(!!d.cerrado)}];}
+// El ayuno queda cumplido al llegar a la hora: se tilda a mano o solo, con la primera comida.
+export const ayunoOk=(S,f)=>{const d=dia(S,f);return!!(d.ayuno||d.malestar||d.cerrado||primera(S,f)!=null)&&llegoHora(S,f)};
+const durA=(S,f)=>{const m=ayunoOk(S,f)?duracion(S,f):null;return m?`Ayunaste ${Math.floor(m/60)} h ${p2(m%60)} min`:ayunoOk(S,f)?'Cumplido':''};
+export const puntaje=(S,f)=>puntos(S,f).filter(p=>p.s==='ok').length;
+// Resumen de un mes (aaaa-mm). Hoy solo suma lo que ya está cumplido, para no contarlo como falla.
+export function resumenMes(S,mes){const h=ahora().f,por={};let dias=0,ok=0,total=0;const[a,m]=mes.split('-').map(Number),n=new Date(a,m,0).getDate();
+  for(let i=1;i<=n;i++){const f=`${mes}-${p2(i)}`;if(f<S.cfg.inicio||f>h)continue;const ps=puntos(S,f),b=ps.filter(p=>p.s==='ok').length;
+    for(const p of ps){const o=por[p.id]=por[p.id]||{n:p.n,ok:0,de:0};if(p.s==='ok'){o.ok++;o.de++}else if(f<h||p.s==='mal')o.de++}
+    if(f<h||b===10){dias++;total+=b;if(b===10)ok++}}
+  return{dias,ok,prom:dias?total/dias:null,por}}
+export function meses(S){const h=ahora().f.slice(0,7),o=[];let[a,m]=S.cfg.inicio.split('-').map(Number);for(let k=`${a}-${p2(m)}`;k<=h&&o.length<60;k=`${a}-${p2(m)}`){o.push(k);if(++m>12){m=1;a++}}return o.reverse()}
 const nComidas=d=>d.com.filter(x=>x.k>30).map(x=>x.t).sort((a,b)=>a-b).reduce((s,t)=>t-s.u>45?{n:s.n+1,u:t}:{n:s.n,u:t},{n:0,u:-999}).n;
 export const cumplido=(S,f)=>!!S.dias[f]&&puntos(S,f).every(p=>p.s==='ok');
 export function racha(S,f){let n=cumplido(S,f)?1:0,x=mas(f,-1);while(x>=S.cfg.inicio&&cumplido(S,x)){n++;x=mas(x,-1)}return n}
