@@ -1,5 +1,5 @@
 // Estado y reglas del día. Sin DOM, para poder probarlo.
-import {EJ,RUTINA,fase} from './datos.js';
+import {EJ,ALIM,RUTINA,fase} from './datos.js';
 // El día va de 00:00 a 24:00. Si el horario de comida cruza la medianoche, su fin se guarda como 1440 + minutos.
 export const AGUA=2500;
 // Los datos personales no están en este código: vienen del teléfono o de lo que se carga al empezar.
@@ -48,11 +48,23 @@ export function kcalMeta(S,f){const d=S.dias[f];if(d&&d.kcal)return d.kcal;const
 // Lee el día sin crear nada; tocar() lo crea y congela horario y calorías de ese día.
 export const dia=(S,f)=>S.dias[f]||{com:[],beb:[]};
 export function tocar(S,f){const win=ventana(S,f),kcal=kcalMeta(S,f),d=S.dias[f]=S.dias[f]||{com:[],beb:[]};d.win=win;d.kcal=kcal;return d}
-export const suma=(d,k)=>d.com.reduce((s,x)=>s+x[k],0);
+export const suma=(d,k)=>d.com.reduce((s,x)=>s+(x[k]||0),0);
 // Una comida escrita puede quedar sin calorías (ek) o sin proteína (eg): cuenta como comida, pero los totales avisan que falta.
 const come=x=>x.k>0||!!x.ek;
-export const faltan=(d,k)=>d.com.filter(x=>k?x['e'+k]:x.ek||x.eg).length;
-export const valor=x=>x.ek&&x.eg?'Falta estimar calorías y proteína':`${x.ek?'Faltan las calorías':x.k+' kcal'}, ${x.eg?'falta la proteína':x.g+' g de proteína'}`;
+// Carbohidratos (h) y grasas (l) se sumaron después: si no están en el registro, faltan estimar. Nunca se toman como cero.
+export const MAC=[['k','Calorías','kcal'],['g','Proteína','g'],['h','Carbohidratos','g'],['l','Grasas','g']];
+export const falta=(x,k)=>k==='k'||k==='g'?!!x['e'+k]:x[k]==null;
+export const faltan=(d,k)=>d.com.filter(x=>k?falta(x,k):MAC.some(m=>falta(x,m[0]))).length;
+export const total=(d,k)=>d.com.length&&faltan(d,k)===d.com.length?null:suma(d,k);
+const lista=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a.at(-1):a[0];
+export const valor=(x,c=1)=>{const si=MAC.filter(m=>!falta(x,m[0])).map(([k,n,u])=>`${Math.round(x[k]*c)} ${u}${k==='k'?'':' de '+n.toLowerCase()}`),no=MAC.filter(m=>falta(x,m[0])).map(m=>m[1].toLowerCase());return[si.join(', '),no.length?`${si.length?'falta':'Falta'} estimar ${lista(no)}`:''].filter(Boolean).join('. ').replace('. f','. F')};
+// Registro a partir de un alimento y la cantidad de porciones.
+export const registro=(x,c=1)=>{const o={k:Math.round((x.k||0)*c),g:Math.round((x.g||0)*c),v:x.v};if(x.ek)o.ek=1;if(x.eg)o.eg=1;for(const q of['h','l'])if(x[q]!=null)o[q]=Math.round(x[q]*c);return o};
+// Lo anotado desde la lista antes de que existieran h y l se completa con esa misma lista. Lo escrito a mano no se toca.
+export function completar(S){try{const por=new Map(ALIM.map(a=>[a.n,a]));for(const d of Object.values(S.dias))for(const x of d.com||[]){if(x.h!=null||x.l!=null||x.ek||x.eg)continue;const m=/^(.*?)(?: × ([\d,]+))?$/.exec(x.n),a=por.get(m&&m[1]);if(!a)continue;const r=registro(a,m[2]?+m[2].replace(',','.'):1);if(r.k===x.k&&r.g===x.g){x.h=r.h;x.l=r.l}}}catch(e){}return S}
+// Promedio por día de cada valor, solo con días terminados y sin nada por estimar en ese valor.
+export function promedios(S,dias){const h=ahora().f,o={};for(const[k]of MAC){const a=dias.filter(f=>f<h&&S.dias[f]&&S.dias[f].com.length&&!faltan(S.dias[f],k));o[k]={n:a.length,v:a.length?Math.round(a.reduce((s,f)=>s+suma(S.dias[f],k),0)/a.length):null}}return o}
+export const diasCon=(S,mes)=>Object.keys(S.dias).filter(f=>f.startsWith(mes)&&S.dias[f].com.length).sort().reverse();
 const sinEst=n=>n?`, más ${n} sin estimar`:'';
 export const agua=d=>d.beb.reduce((s,b)=>s+(b.ml||0),0);
 export const rutinaDe=f=>RUTINA[deIso(f).getDay()];
@@ -62,17 +74,17 @@ export function planEntreno(S,f){const r=rutinaDe(f),fa=fase(semana(S,f));
   return{...r,fa,rondas:2,on:50,off:10,min:r.c.length*2}}
 export function entrenoHecho(S,f){const e=dia(S,f).ent;if(!e)return false;if(e.fin)return true;const p=planEntreno(S,f);if(p.tipo!=='fuerza')return false;
   return p.b.flat().every(id=>{const s=(e.sets||{})[id]||[];return s.filter(x=>x&&x.ok).length>=p.fa.series})}
-// estado: ok | mal | pend. Un día se cumple solo si los 10 puntos están ok.
-export function puntos(S,f){const d=dia(S,f),[a,b]=ventana(S,f),K=kcalMeta(S,f),k=suma(d,'k'),g=suma(d,'g'),w=agua(d);
-  const fuera=d.com.filter(x=>come(x)&&!enHora(S,f,x.t)),rojos=d.com.filter(x=>x.v===0),pasado=f<ahora().f,cz=d.cerrado||pasado,fk=faltan(d,'k'),fg=faltan(d,'g');
+// estado: ok | mal | pend. Un día se cumple solo si todos los puntos están ok. La proteína se sigue en los totales, no es un punto.
+export const PTS=9;
+export function puntos(S,f){const d=dia(S,f),[a,b]=ventana(S,f),K=kcalMeta(S,f),k=suma(d,'k'),w=agua(d);
+  const fuera=d.com.filter(x=>come(x)&&!enHora(S,f,x.t)),rojos=d.com.filter(x=>x.v===0),pasado=f<ahora().f,cz=d.cerrado||pasado,fk=faltan(d,'k'),cr=d.com.length>0&&!!(d.regis||d.cerrado||nComidas(d)>=2);
   const e=(ok,mal,pend='pend')=>mal?'mal':ok?'ok':cz?'mal':pend;
   return[
    {id:'peso',n:'Pesarme',x:d.peso?`${coma(d.peso)} kg`:'En ayunas, después del baño',s:e(!!d.peso)},
    {id:'sueno',n:'Anotar cuánto dormí',x:d.sueno?`${coma(d.sueno)} h${d.sueno<7?', apuntá a 7 o más':''}`:'Horas de anoche',s:e(!!d.sueno)},
    {id:'ayuno',n:'Cumplir el ayuno',x:d.malestar?'Cortado por malestar, no cuenta como falla':fuera.length?`Comiste a las ${hhmm(fuera[0].t)}`:durA(S,f)||(llegoHora(S,f)?'Llegaste a la hora: tocá para tildarlo':`Hasta las ${hhmm(a)}`),s:e(ayunoOk(S,f),fuera.length>0&&!d.malestar)},
-   {id:'comidas',n:'Registrar las comidas',x:`${nComidas(d)} de 2 como mínimo`,s:e(nComidas(d)>=2)},
+   {id:'comidas',n:'Registrar las comidas',x:cr?`${d.com.length===1?'1 comida anotada':`${d.com.length} comidas anotadas`}`:d.com.length?'Tocá para tildarlo cuando termines de anotar':'Todavía no anotaste nada',s:e(cr)},
    {id:'kcal',n:'Calorías en rango',x:`${k} de ${K}${sinEst(fk)}`,s:fk&&k<=K*1.05?'pend':e(k>=1400&&k>=K*.75&&k<=K*1.05,k>K*1.05)},
-   {id:'prot',n:'Llegar a la proteína',x:`${g} de ${prot(S)} g${sinEst(fg)}`,s:fg&&g<prot(S)-10?'pend':e(g>=prot(S)-10)},
    {id:'rojos',n:'Nada prohibido',x:rojos.length?rojos[0].n:d.cerrado?'Ningún alimento de la lista roja':'Se tilda al cerrar el día',s:e(d.cerrado,rojos.length>0)},
    {id:'agua',n:'Tomar agua',x:`${coma(w/1000)} de ${coma(AGUA/1000)} L`,s:e(w>=AGUA)},
    {id:'ent',n:'Entrenar',x:planEntreno(S,f).t,s:e(entrenoHecho(S,f))},
@@ -85,7 +97,7 @@ export const puntaje=(S,f)=>puntos(S,f).filter(p=>p.s==='ok').length;
 export function resumenMes(S,mes){const h=ahora().f,por={};let dias=0,ok=0,total=0;const[a,m]=mes.split('-').map(Number),n=new Date(a,m,0).getDate();
   for(let i=1;i<=n;i++){const f=`${mes}-${p2(i)}`;if(f<S.cfg.inicio||f>h)continue;const ps=puntos(S,f),b=ps.filter(p=>p.s==='ok').length;
     for(const p of ps){const o=por[p.id]=por[p.id]||{n:p.n,ok:0,de:0};if(p.s==='ok'){o.ok++;o.de++}else if(f<h||p.s==='mal')o.de++}
-    if(f<h||b===10){dias++;total+=b;if(b===10)ok++}}
+    if(f<h||b===PTS){dias++;total+=b;if(b===PTS)ok++}}
   return{dias,ok,prom:dias?total/dias:null,por}}
 export function meses(S){const h=ahora().f.slice(0,7),o=[];let[a,m]=S.cfg.inicio.split('-').map(Number);for(let k=`${a}-${p2(m)}`;k<=h&&o.length<60;k=`${a}-${p2(m)}`){o.push(k);if(++m>12){m=1;a++}}return o.reverse()}
 const nComidas=d=>d.com.filter(x=>x.k>30||x.ek).map(x=>x.t).sort((a,b)=>a-b).reduce((s,t)=>t-s.u>45?{n:s.n+1,u:t}:{n:s.n,u:t},{n:0,u:-999}).n;
