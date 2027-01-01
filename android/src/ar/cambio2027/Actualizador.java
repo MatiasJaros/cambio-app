@@ -4,7 +4,7 @@ import java.io.*;
 import java.net.*;
 /** Baja, comprueba y guarda la última versión de las pantallas. Ante cualquier duda, la app sigue con la que tiene. */
 final class Actualizador {
-  static final int APK = 3;
+  static final int APK = 4;
   static final String URL_PAQUETE = "https://raw.githubusercontent.com/MatiasJaros/cambio-app/main/publicado/app.paquete";
   private static final int MAX = 6 * 1024 * 1024;
   private static boolean bajando;

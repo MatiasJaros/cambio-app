@@ -15,7 +15,7 @@ import org.json.*;
 public class Principal extends Activity {
   static final String BASE = "https://cambio2027.invalid/";
   WebView w; ValueCallback<Uri[]> archivo;
-  volatile Paquete web; boolean lista, nueva, visible; long buscado; final Handler reloj = new Handler(Looper.getMainLooper());
+  volatile Paquete web; boolean camara, lista, nueva, visible; long buscado; final Handler reloj = new Handler(Looper.getMainLooper());
   final Runnable control = new Runnable() { @Override public void run() { if (!lista && visible && web != null) { Actualizador.marcarMala(Principal.this, web.version); cargar(""); } } };
   int enUso() { return web != null ? web.version : Actualizador.incluida(this); }
   /** Abre la versión descargada. Si no llega a arrancar en 12 segundos, o falla dos veces, vuelve a la incluida. */
@@ -61,6 +61,14 @@ public class Principal extends Activity {
         if (archivo != null) archivo.onReceiveValue(null);
         archivo = cb;
         String[] tipos = p.getAcceptTypes(); boolean foto = tipos.length > 0 && tipos[0].startsWith("image");
+        if (foto && p.isCaptureEnabled()) {
+          try {
+            Foto.archivo(Principal.this).delete(); camara = true;
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, Foto.URI_CAMARA).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.setClipData(ClipData.newRawUri("", Foto.URI_CAMARA)); startActivityForResult(i, 7); return true;
+          } catch (ActivityNotFoundException e) { camara = false; /* sin app de cámara: sigue con la galería */ }
+        }
+        camara = false;
         try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(foto ? "image/*" : "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE), 7); }
         catch (ActivityNotFoundException e) { archivo = null; return false; }
         return true;
@@ -71,7 +79,7 @@ public class Principal extends Activity {
   static InputStream abrir(byte[] b) throws IOException { if (b == null) throw new FileNotFoundException(); return new ByteArrayInputStream(b); }
   static String ancla(Intent i) { String t = i == null ? null : i.getStringExtra("ir"); return t != null && t.matches("[a-z]+") ? "#" + t : ""; }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); String t = ancla(i); if (t.length() > 1) w.evaluateJavascript("irA('" + t.substring(1) + "')", null); }
-  @Override protected void onActivityResult(int q, int r, Intent d) { if (q == 7 && archivo != null) { archivo.onReceiveValue(r == RESULT_OK && d != null ? elegidos(d) : null); archivo = null; } }
+  @Override protected void onActivityResult(int q, int r, Intent d) { if (q == 7 && archivo != null) { archivo.onReceiveValue(r != RESULT_OK ? null : camara ? (Foto.archivo(this).length() > 0 ? new Uri[]{Foto.URI_CAMARA} : null) : d != null ? elegidos(d) : null); archivo = null; } }
   static Uri[] elegidos(Intent d) {
     ClipData c = d.getClipData();
     if (c != null && c.getItemCount() > 0) { Uri[] u = new Uri[c.getItemCount()]; for (int i = 0; i < u.length; i++) u[i] = c.getItemAt(i).getUri(); return u; }
@@ -102,6 +110,12 @@ public class Principal extends Activity {
     @JavascriptInterface public void probar() { Avisos.mostrar(Principal.this, 99, "Aviso de prueba", "Así te voy a avisar del ayuno y del entreno.", "hoy"); }
     @JavascriptInterface public void vibrar(int ms) { ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(VibrationEffect.createOneShot(Math.max(1, Math.min(ms, 1500)), VibrationEffect.DEFAULT_AMPLITUDE)); }
     @JavascriptInterface public void pantalla(final boolean si) { runOnUiThread(new Runnable() { @Override public void run() { if (si) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } }); }
+    @JavascriptInterface public boolean guardarImagen(String n, String b64) {
+      ContentValues v = new ContentValues(); v.put(MediaStore.MediaColumns.DISPLAY_NAME, n); v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg"); v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Cambio 2027");
+      Uri u = null;
+      try { byte[] b = Base64.getDecoder().decode(b64); u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v); OutputStream o = getContentResolver().openOutputStream(u); try { o.write(b); } finally { o.close(); } return true; }
+      catch (Exception e) { if (u != null) getContentResolver().delete(u, null, null); return false; }
+    }
     @JavascriptInterface public boolean exportar(String n, String t) {
       ContentValues v = new ContentValues(); v.put(MediaStore.MediaColumns.DISPLAY_NAME, n); v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json"); v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
       Uri u = null;
