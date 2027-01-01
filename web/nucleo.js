@@ -69,8 +69,8 @@ export const agua=d=>d.beb.reduce((s,b)=>s+(b.ml||0),0);
 // rv: versión de la rutina con la que se empezó ese día. Un entreno empezado no cambia aunque la rutina se actualice.
 const empezado=e=>!!(e&&(e.fin||e.g||e.calor||Object.keys(e.sets||{}).length));
 export const rutinaDe=(S,f)=>{const e=S.dias[f]&&S.dias[f].ent;return(empezado(e)&&!e.rv?RUTINA1:RUTINA)[deIso(f).getDay()]};
-export function entDe(S,f){const d=tocar(S,f);d.ent=d.ent||{sets:{}};if(!empezado(d.ent))d.ent.rv=2;return d.ent}
-export function planEntreno(S,f){const r=rutinaDe(S,f),fa=fase(semana(S,f));
+export function entDe(S,f){const d=tocar(S,f);d.ent=d.ent||{sets:{}};if(!empezado(d.ent))d.ent.rv=3;return d.ent}
+export function planEntreno(S,f){const r=rutinaDe(S,f),e=S.dias[f]&&S.dias[f].ent,fa=fase(semana(S,f),empezado(e)&&(e.rv||0)<3); // hasta la rv 2 la semana 1 era de 2 series
   if(r.tipo==='fuerza')return{...r,fa,min:4+Math.round(r.b.length*fa.series*3.1)};
   if(r.tipo==='circuito')return{...r,fa,rondas:fa.rondas,on:40,off:20,min:1+r.c.length*fa.rondas};
   return{...r,fa,rondas:2,on:50,off:10,min:r.c.length*2}}

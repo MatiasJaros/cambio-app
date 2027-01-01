@@ -142,10 +142,10 @@ export const RUTINA1={...RUTINA,
   4:{...RUTINA[4],b:[['remo','crunch'],['remo1','pajaros'],['curl','martillo']]},
   5:{...RUTINA[5],t:'Cuerpo completo',b:[['sentadilla','remo'],['flexion','rdl'],['curl','triceps']]}};
 // Ciclo de 12 semanas; se repite subiendo carga.
-export function fase(sem){
+export function fase(sem,viejo){
   const s=((sem-1)%12)+1;
   if(s===4||s===8||s===12) return {s,series:2,nota:'Semana de descarga: 2 series y te guardás 4 repeticiones. Recuperar también es entrenar.',reserva:4,rondas:2};
-  if(s===1) return {s,series:2,nota:'Semana de técnica: 2 series, sin llegar al límite. Terminá sintiendo que podías hacer 4 más.',reserva:4,rondas:2};
+  if(s===1) return {s,series:viejo?2:3,nota:`Semana de técnica: ${viejo?2:3} series, sin llegar al límite. Terminá cada una sintiendo que podías hacer 4 más.`,reserva:4,rondas:viejo?2:3};
   if(s<4) return {s,series:3,nota:'Base: 3 series. Terminá cada una sintiendo que podías hacer 3 más.',reserva:3,rondas:3};
   if(s<8) return {s,series:3,nota:'Construcción: bajá siempre en 4 segundos. Terminá con 2 repeticiones guardadas.',reserva:2,rondas:4};
   return {s,series:4,nota:'Fuerza: 4 series. Terminá con 1 o 2 repeticiones guardadas.',reserva:2,rondas:4};
