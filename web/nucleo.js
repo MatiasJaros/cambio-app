@@ -74,6 +74,15 @@ export function planEntreno(S,f){const r=rutinaDe(f),fa=fase(semana(S,f));
   return{...r,fa,rondas:2,on:50,off:10,min:r.c.length*2}}
 export function entrenoHecho(S,f){const e=dia(S,f).ent;if(!e)return false;if(e.fin)return true;const p=planEntreno(S,f);if(p.tipo!=='fuerza')return false;
   return p.b.flat().every(id=>{const s=(e.sets||{})[id]||[];return s.filter(x=>x&&x.ok).length>=p.fa.series})}
+// Pasos del entreno guiado. t: c calentamiento, s serie, d descanso, a por tiempo con avance solo. s: segundos. k: serie o vuelta.
+export function pasosGuia(S,f){const p=planEntreno(S,f),o=p.calor.map((ej,k)=>({t:'c',ej,s:60,k}));let hay=false;
+  if(p.tipo==='fuerza')p.b.forEach((b,i)=>{for(let k=0;k<p.fa.series;k++)for(const ej of b){if(hay)o.push({t:'d',ej,s:45,b:i+1,k});o.push({t:'s',ej,b:i+1,k});hay=true}});
+  else for(let k=0;k<p.rondas;k++)for(const ej of p.c){if(hay&&p.off)o.push({t:'d',ej,s:p.off,k});o.push({t:'a',ej,s:p.on,k});hay=true}
+  return o}
+const pasoHecho=(p,e,g,i)=>p.t==='s'?!!((((e.sets||{})[p.ej]||[])[p.k]||{}).ok):p.t==='a'?g.h.includes(i):false;
+export const faltanPasos=(ps,e,g)=>ps.map((p,i)=>i).filter(i=>(ps[i].t==='s'||ps[i].t==='a')&&!pasoHecho(ps[i],e,g,i));
+// Primer paso pendiente desde i. Saltea lo ya hecho y su descanso, salvo que se repita el entreno entero.
+export function proximo(ps,e,g,i){while(i<ps.length){const j=ps[i].t==='d'?i+1:i;if(g.todo||!pasoHecho(ps[j],e,g,j))break;i=j+1}return i}
 // estado: ok | mal | pend. Un día se cumple solo si todos los puntos están ok. La proteína se sigue en los totales, no es un punto.
 export const PTS=9;
 export function puntos(S,f){const d=dia(S,f),[a,b]=ventana(S,f),K=kcalMeta(S,f),k=suma(d,'k'),w=agua(d);
