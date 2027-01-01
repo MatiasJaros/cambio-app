@@ -89,17 +89,58 @@ export const EJ = {
     e:'Redondear la espalda.',f:'Inclinate menos.',d:'Inclinate un poco más al soltar el aire.'},
 };
 
+// Con la barra (las dos mancuernas unidas, 10 kg en total) y con la banda elástica, sin anclajes.
+Object.assign(EJ,{
+  sentb:{n:'Sentadilla con barra',m:'Muslos y glúteos',mus:['muslo','gluteo'],reps:[10,15],peso:1,barra:1,
+    p:['Barra apoyada en los músculos de la espalda alta, nunca sobre el cuello. Silla firme detrás, contra la pared.','Llevá la cadera atrás y bajá en 3 segundos hasta rozar la silla.','Subí empujando con todo el pie, con el pecho alto.'],
+    e:'Apoyar la barra en el cuello o dejarte caer en la silla.',f:'Sin barra, sentándote del todo. Si te molestan los hombros, abrazá la barra contra el pecho.',d:'Pausa de 2 segundos sin apoyar.'},
+  puenteb:{n:'Puente de glúteos con barra',m:'Glúteos e isquios',mus:['gluteo','muslo'],reps:[12,20],peso:1,barra:1,
+    p:['Boca arriba en la colchoneta, barra sobre la cadera con una toalla doblada abajo. Sostenela con las dos manos.','Subí la cadera hasta alinear hombros, cadera y rodillas.','Apretá 2 segundos arriba y bajá lento.'],
+    e:'Apoyar la barra en la panza o soltarla.',f:'Sin barra.',d:'Pausa de 4 segundos arriba.'},
+  rdlb:{n:'Peso muerto rumano con barra',m:'Isquios, glúteos y espalda baja',mus:['muslo','gluteo','espalda'],reps:[12,20],peso:1,barra:1,
+    p:['De pie, barra contra los muslos, rodillas apenas flojas.','Llevá la cadera atrás con la espalda recta; la barra baja pegada a las piernas.','Cuando tire atrás del muslo, subí apretando glúteos.'],
+    e:'Redondear la espalda o alejar la barra del cuerpo.',f:'Bajá solo hasta las rodillas.',d:'Bajá en 5 segundos.'},
+  remob:{n:'Remo con barra',m:'Espalda y bíceps',mus:['espalda','brazoSup'],reps:[12,20],peso:1,barra:1,
+    p:['Cadera atrás, torso inclinado, espalda recta, barra colgando.','Llevá la barra hacia el ombligo, con los codos pegados al cuerpo.','Juntá los omóplatos un segundo y bajá lento.'],
+    e:'Tirar con envión o encorvarte.',f:'Menos inclinado.',d:'Pausa de 3 segundos arriba.'},
+  curlb:{n:'Curl con barra',m:'Bíceps',mus:['brazoSup','antebrazo'],reps:[12,20],peso:1,barra:1,
+    p:['De pie, palmas hacia adelante, codos pegados al cuerpo.','Subí la barra sin mover los codos.','Bajá en 4 segundos.'],
+    e:'Hamacar la espalda.',f:'Menos repeticiones.',d:'Frená 2 segundos a mitad de la bajada.'},
+  remobanda:{n:'Remo con banda',m:'Espalda y bíceps',mus:['espalda','brazoSup'],reps:[12,20],banda:1,
+    p:['Pisá el medio de la banda con los dos pies y agarrá una manija en cada mano.','Cadera atrás, espalda recta. Llevá los codos hacia atrás, pegados al cuerpo.','Juntá los omóplatos un segundo y volvé lento, sin que la banda te gane.'],
+    e:'Pisarla con la punta del pie: se puede escapar.',f:'Juntá los pies o pisá con uno solo.',d:'Separá más los pies, así queda más corta.'},
+  aperturas:{n:'Aperturas con banda',m:'Espalda alta y hombro de atrás',mus:['espalda','hombro'],reps:[12,20],banda:1,
+    p:['De pie, brazos al frente a la altura del pecho. Agarrá la goma, no las manijas, con las manos al ancho de los hombros.','Abrí los brazos hasta que la banda quede cerca del pecho.','Juntá los omóplatos un segundo y volvé lento.'],
+    e:'Subir los hombros hacia las orejas o acercar la goma a la cara.',f:'Agarrala con las manos más separadas.',d:'Agarrala con las manos más juntas.'},
+  pressbanda:{n:'Press de pecho con banda',m:'Pecho y tríceps',mus:['pecho','brazoSup'],reps:[12,20],banda:1,
+    p:['Pasá la banda por la espalda, debajo de las axilas, con una manija en cada mano.','Un pie apenas adelante. Empujá al frente hasta casi estirar los brazos.','Volvé en 3 segundos, con los codos un poco abajo de los hombros.'],
+    e:'Que la banda suba hacia el cuello.',f:'Un pie más adelante y menos recorrido.',d:'Agarrá la goma un poco antes de las manijas.'},
+  curlbanda:{n:'Curl con banda',m:'Bíceps',mus:['brazoSup','antebrazo'],reps:[12,20],banda:1,
+    p:['Pisá el medio de la banda con los dos pies y agarrá una manija en cada mano.','Palmas hacia adelante, codos pegados al cuerpo. Subí sin moverlos.','Bajá en 4 segundos, frenando la banda.'],
+    e:'Soltar la bajada o hamacarte.',f:'Pisala con un solo pie.',d:'Separá más los pies.'},
+});
+const PISO=['gatovaca','presspiso','deadbug','puente','plancha','crunch','birddog','flexorcadera','toracica','nino','puenteb'],SILLA=['sentadilla','sentb','remo1'],FIRME=['flexion','escalador'];
+// Qué hace falta para una lista de ejercicios, para dejarlo a mano antes de empezar.
+export function equipo(ids){const t=f=>ids.some(f),o=[];if(t(i=>EJ[i].barra))o.push('barra armada');if(t(i=>EJ[i].peso&&!EJ[i].barra))o.push('mancuernas');if(t(i=>EJ[i].banda))o.push('banda');if(t(i=>PISO.includes(i)))o.push('colchoneta');if(t(i=>SILLA.includes(i)))o.push('silla');if(t(i=>FIRME.includes(i)))o.push('apoyo firme');return o}
+
 const CALOR=['marcha','circulos','gatovaca'];
 // 0=domingo
-export const RUTINA = {
-  1:{t:'Pecho, hombros y tríceps',tipo:'fuerza',calor:CALOR,b:[['flexion','deadbug'],['presshombro','presspiso'],['triceps','laterales']]},
-  2:{t:'Piernas y abdomen',tipo:'fuerza',calor:CALOR,b:[['sentadilla','puente'],['rdl','talones'],['zancada','plancha']]},
+// Cada sesión de fuerza usa las mancuernas sueltas o la barra armada, nunca las dos, para no desarmar en el medio.
+export const RUTINA = { // prioridad: espalda, brazos y abdomen; piernas con menos volumen
+  1:{t:'Pecho, espalda y tríceps',tipo:'fuerza',calor:CALOR,b:[['flexion','remobanda'],['presshombro','triceps'],['pressbanda','deadbug']]},
+  2:{t:'Abdomen y piernas',tipo:'fuerza',calor:CALOR,b:[['sentb','crunch'],['rdlb','plancha'],['puenteb','deadbug']]},
   3:{t:'Circuito de boxeo',tipo:'circuito',calor:['circulos'],c:['boxeo','thruster','marcha','birddog']},
-  4:{t:'Espalda y bíceps',tipo:'fuerza',calor:CALOR,b:[['remo','crunch'],['remo1','pajaros'],['curl','martillo']]},
-  5:{t:'Cuerpo completo',tipo:'fuerza',calor:CALOR,b:[['sentadilla','remo'],['flexion','rdl'],['curl','triceps']]},
+  4:{t:'Espalda y bíceps',tipo:'fuerza',calor:CALOR,b:[['remob','curlb'],['remobanda','aperturas'],['curlbanda','crunch']]},
+  5:{t:'Brazos, espalda y abdomen',tipo:'fuerza',calor:CALOR,b:[['sentadilla','remobanda'],['flexion','curlbanda'],['triceps','plancha']]},
   6:{t:'Circuito de abdomen',tipo:'circuito',calor:['circulos'],c:['boxeo','escalador','marcha','deadbug']},
   0:{t:'Movilidad y descarga',tipo:'movilidad',calor:[],c:['gatovaca','toracica','flexorcadera','isquios','nino']},
 };
+// Rutina anterior (sin barra ni banda): la conservan los días que ya la habían empezado.
+export const RUTINA1={...RUTINA,
+  1:{...RUTINA[1],t:'Pecho, hombros y tríceps',b:[['flexion','deadbug'],['presshombro','presspiso'],['triceps','laterales']]},
+  2:{...RUTINA[2],t:'Piernas y abdomen',b:[['sentadilla','puente'],['rdl','talones'],['zancada','plancha']]},
+  4:{...RUTINA[4],b:[['remo','crunch'],['remo1','pajaros'],['curl','martillo']]},
+  5:{...RUTINA[5],t:'Cuerpo completo',b:[['sentadilla','remo'],['flexion','rdl'],['curl','triceps']]}};
 // Ciclo de 12 semanas; se repite subiendo carga.
 export function fase(sem){
   const s=((sem-1)%12)+1;

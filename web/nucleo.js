@@ -1,5 +1,5 @@
 // Estado y reglas del día. Sin DOM, para poder probarlo.
-import {EJ,ALIM,RUTINA,fase} from './datos.js';
+import {EJ,ALIM,RUTINA,RUTINA1,fase} from './datos.js';
 // El día va de 00:00 a 24:00. Si el horario de comida cruza la medianoche, su fin se guarda como 1440 + minutos.
 export const AGUA=2500;
 // Los datos personales no están en este código: vienen del teléfono o de lo que se carga al empezar.
@@ -67,8 +67,11 @@ export function promedios(S,dias){const h=ahora().f,o={};for(const[k]of MAC){con
 export const diasCon=(S,mes)=>Object.keys(S.dias).filter(f=>f.startsWith(mes)&&S.dias[f].com.length).sort().reverse();
 const sinEst=n=>n?`, más ${n} sin estimar`:'';
 export const agua=d=>d.beb.reduce((s,b)=>s+(b.ml||0),0);
-export const rutinaDe=f=>RUTINA[deIso(f).getDay()];
-export function planEntreno(S,f){const r=rutinaDe(f),fa=fase(semana(S,f));
+// rv: versión de la rutina con la que se empezó ese día. Un entreno empezado no cambia aunque la rutina se actualice.
+const empezado=e=>!!(e&&(e.fin||e.g||e.calor||Object.keys(e.sets||{}).length));
+export const rutinaDe=(S,f)=>{const e=S.dias[f]&&S.dias[f].ent;return(empezado(e)&&!e.rv?RUTINA1:RUTINA)[deIso(f).getDay()]};
+export function entDe(S,f){const d=tocar(S,f);d.ent=d.ent||{sets:{}};if(!empezado(d.ent))d.ent.rv=2;return d.ent}
+export function planEntreno(S,f){const r=rutinaDe(S,f),fa=fase(semana(S,f));
   if(r.tipo==='fuerza')return{...r,fa,min:4+Math.round(r.b.length*fa.series*3.1)};
   if(r.tipo==='circuito')return{...r,fa,rondas:fa.rondas,on:40,off:20,min:1+r.c.length*fa.rondas};
   return{...r,fa,rondas:2,on:50,off:10,min:r.c.length*2}}

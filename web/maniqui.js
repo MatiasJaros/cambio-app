@@ -57,6 +57,19 @@ const E={
  nino:{az:66,prop:['mat'],f:[cuatro({d:2}),P({p:[0,.3,-.33],r:[101,0,0],h:6,mano:{t:[.2,.05,.6],r:[1,.2,0]},pie:{t:[.11,.07,-.42],r:[.35,-.28,1],d:[0,-.1,-1]},d:2.2,q:2.5})]},
  isquios:{az:68,f:[P({p:[0,.9,-.08],mano:{t:[.23,.9,.04],r:[1,0,-.6]},pie:isqP,d:1.6}),P({p:[0,.87,-.24],r:[52,0,0],h:-15,mano:{t:[.17,.57,.05],r:[1,.3,-.5]},pie:isqP,d:2,q:2})]},
 };
+// barra: 'm' va de mano a mano. banda: por dónde pasa la goma entre las dos manos.
+const cu={u:[.1,-1,.03],f:[.06,-1,.12]},cu2={u:[.1,-1,.1],f:[.02,.8,.6]},paso={...pieB,t:[.13,.08,.02]};
+Object.assign(E,{
+ sentb:{az:125,barra:'m',prop:['silla'],f:[P({mano:{t:[.4,1.4,-.1],r:[.3,-1,-.5]},pie:sent.pie,d:1.1,q:.3}),P({...sent,mano:{t:[.4,.93,-.15],r:[.3,-1,-.5]},d:2.2})]},
+ puenteb:{az:68,barra:'m',prop:['mat'],f:[sup({mano:{t:[.34,.3,-.02],r:[1,-.2,0]},d:1.6}),sup({p:[0,.34,-.06],r:[-120,0,0],h:28,mano:{t:[.34,.43,0],r:[1,-.2,0]},d:1.1,q:1})]},
+ rdlb:{...E.rdl,man:0,barra:'m'},
+ remob:{...E.remo,man:0,barra:'m',f:[P({...bis,mano:{u:[.12,-1,.03],f:[.03,-1,.06]},d:1.8}),P({...bis,mano:{u:[.32,.2,-1],f:[-.08,-1,.35]},d:1,q:.6})]},
+ curlb:{...E.curl,man:0,barra:'m'},
+ remobanda:{...E.remo,man:0,banda:'pies',f:E.remo.f.map(x=>({...x}))},
+ curlbanda:{az:40,banda:'pies',f:[P({mano:cu,pie:paso,d:2.2}),P({mano:cu2,pie:paso,d:1.1,q:.4})]},
+ aperturas:{az:28,banda:'frente',f:[P({mano:{u:[.02,-.08,1],f:[-.05,.02,1]},d:1.8}),P({mano:{u:[1,-.04,.5],f:[1,.02,.25]},d:1.1,q:.6})]},
+ pressbanda:{az:48,banda:'espalda',f:[P({mano:{u:[.75,-.6,-.35],f:[-.15,.15,1]},pie:box.pie,d:1.8,q:.2}),P({mano:{u:[.02,-.06,1],f:[-.08,.04,1]},pie:box.pie,d:1,q:.3})]},
+});
 // ---------- interpolación ----------
 const dos=(x)=>Array.isArray(x)?x:[x,x];
 const norm=(f)=>({...f,mano:dos(f.mano),pie:dos(f.pie)});
@@ -89,6 +102,7 @@ function construir(){
   M.lad=[1,-1].map(s=>({s,hom:elip(.078,.078,.078,'hombro'),bra:hueso(.056,.043,BRA,'brazoSup',.012),cod:elip(.043,.043,.043,'a'),ant:hueso(.044,.03,ANT,'antebrazo',.008),man:elip(.038,.055,.026,'x'),
     mus:hueso(.092,.058,MUS,'muslo',.01),rod:elip(.058,.058,.058,'a'),pie:hueso(.055,.036,PIER,'pantorrilla',.013),tob:elip(.038,.038,.038,'a'),pla:elip(.045,.036,.115,'x'),
     pesa:pesa()}));
+  M.barra=hacerBarra();M.banda=hacerBanda();
   for(const m of partes)if(m.userData.mus==='a')m.material=mats.art;
   const caja=(x,y,z,px,py,pz,mt=mats.prop)=>{const m=new T.Mesh(new T.BoxGeometry(x,y,z),mt);m.position.set(px,py,pz);m.castShadow=m.receiveShadow=true;return m};
   const g=(n,...ms)=>{const o=new T.Group();ms.forEach(m=>o.add(m));esc.add(o);props[n]=o;return o};
@@ -98,6 +112,10 @@ function construir(){
 }
 function pesa(){const o=new T.Group(),c=(r,h,y,mt)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,h,18),mt);m.position.y=y;m.castShadow=true;o.add(m)};
   c(.014,.2,0,mats.oro);[-1,1].forEach(s=>{c(.055,.05,s*.085,mats.hierro);c(.045,.02,s*.12,mats.hierro)});esc.add(o);return o}
+// Barra larga (dos mancuernas unidas) y banda elástica con manijas
+function hacerBarra(){const o=new T.Group(),c=(r,h,y,mt)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,h,20),mt);m.position.y=y;m.castShadow=true;o.add(m)};c(.015,1.16,0,mats.hierro);c(.02,.42,0,mats.oro);[-1,1].forEach(s=>{c(.1,.045,s*.47,mats.hierro);c(.1,.045,s*.53,mats.hierro)});esc.add(o);return o}
+function hacerBanda(){const mt=new T.MeshStandardMaterial({color:0xe0813a,roughness:.55}),o={t:[...Array(5)].map(()=>new T.Mesh(new T.CylinderGeometry(.011,.011,1,10),mt)),n:[...Array(4)].map(()=>new T.Mesh(new T.SphereGeometry(.011,10,8),mt)),m:[0,1].map(()=>new T.Mesh(new T.CylinderGeometry(.018,.018,.13,14),mats.hierro))};[...o.t,...o.n,...o.m].forEach(m=>{m.castShadow=true;esc.add(m)});return o}
+function goma(pts){const B=M.banda;B.t.forEach((m,i)=>{m.visible=i<pts.length-1;if(m.visible){entre(m,pts[i],pts[i+1]);m.scale.y=Math.max(.001,pts[i].distanceTo(pts[i+1]))}});B.n.forEach((m,i)=>{m.visible=i<pts.length-2;if(m.visible)m.position.copy(pts[i+1])})}
 // Cinemática inversa de dos huesos
 function ik(a,b,l1,l2,polo){const d=new T.Vector3().subVectors(b,a);let L=d.length();const mx=(l1+l2)*.9995;if(L>mx){d.multiplyScalar(mx/L);b=a.clone().add(d);L=mx}
   const u=d.clone().normalize(),x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x));
@@ -120,7 +138,13 @@ function posar(ej,q){
     const da=new T.Vector3().subVectors(mu,co).normalize();entre(L.man,mu,mu.clone().addScaledVector(da,.1));
     L.pesa.visible=!!ej.man&&!(ej.solo&&i===0);
     if(L.pesa.visible){const x=new T.Vector3(1,0,0);let e=ej.man==='x'?x.addScaledVector(da,-da.x):new T.Vector3().crossVectors(da,x);if(e.lengthSq()<.01)e.set(0,0,1);L.pesa.quaternion.setFromUnitVectors(Y,e.normalize());L.pesa.position.copy(mu).addScaledVector(da,.055)}
+    L.puno=mu.clone().addScaledVector(da,.055);L.da=da;L.suela=to.clone().add(new T.Vector3(0,-.065,.05));
   });
+  const[A,B]=M.lad,b=M.banda;M.barra.visible=!!ej.barra;if(ej.barra)entre(M.barra,A.puno,B.puno);
+  [...b.t,...b.n,...b.m].forEach(m=>{m.visible=false});
+  if(ej.banda){const lado=s=>en(cin,qt,[s*.215,.2,.02]),atr=s=>en(cin,qt,[s*.1,.22,-.145]);
+    goma(ej.banda==='pies'?[A.puno,A.suela,B.suela,B.puno]:ej.banda==='frente'?[A.puno,B.puno]:[A.puno,lado(1),atr(1),atr(-1),lado(-1),B.puno]);
+    if(ej.banda!=='frente')[A,B].forEach((L,i)=>{const m=b.m[i],x=new T.Vector3(1,0,0);m.visible=true;x.addScaledVector(L.da,-L.da.x);if(x.lengthSq()<.01)x.set(0,0,1);m.quaternion.setFromUnitVectors(Y,x.normalize());m.position.copy(L.puno)})}
 }
 function iniciar(){
   if(R!==undefined)return !!R;
