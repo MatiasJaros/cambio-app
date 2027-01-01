@@ -63,7 +63,7 @@ const vistas={
   ${ritmo(ks)}<section><h2>Peso y meta</h2>${grafico(ks)}</section>
   <section><h2>Días cumplidos</h2>${calendario(h)}</section>
   <section><div class="fila sep"><h2>Medidas</h2><button class="cp on" data-a="medir">Agregar</button></div>${S.med.length?`<div class="pan" style="padding:4px 18px">${[...S.med].reverse().slice(0,8).map(m=>`<div class="li"><span class="g"><b>${nomDia(m.f)}</b><small>${MED.filter(x=>m[x[0]]).map(x=>`${x[1]} ${coma(m[x[0]])}`).join(', ')} cm</small></span></div>`).join('')}</div>`:'<p class="t2">Medite cada 2 semanas. La cintura muestra cambios cuando la balanza se frena.</p>'}</section>
-  <section><div class="fila sep"><h2>Fotos</h2><label class="cp on" style="display:flex;align-items:center;cursor:pointer">Agregar<input type="file" accept="image/*" data-c="foto" style="display:none"></label></div><p class="t2 ch">Una por mes, misma luz y misma pose. Quedan solo en tu teléfono.</p><div class="fts" id="fts" style="margin-top:10px"></div></section>
+  <section><div class="fila sep"><h2>Fotos</h2><button class="cp on" data-a="foto">Agregar</button></div><p class="t2 ch">Una por mes, misma luz y misma pose. Agregalas de a una. Quedan solo en tu teléfono.</p><p id="efo" class="ch" role="status" style="margin-top:8px">${avisoFoto}</p><div class="fts" id="fts" style="margin-top:10px"></div></section>
   ${ks.length?`<section><h2>Registro de peso</h2><div class="pan" style="padding:4px 18px">${ks.slice(-14).reverse().map(k=>`<div class="li" style="min-height:48px"><span class="g">${nomDia(k)}</span><span class="num" style="font-size:19px">${coma(S.dias[k].peso)} kg</span></div>`).join('')}</div></section>`:''}`},
  guia(){const L=guia==='ayuno'?AYUNO:COMIDA,b=busca.trim();
   const lista=(t,v,a)=>`<section><h2>${t}</h2><div class="pan" style="padding:4px 18px">${a.map(x=>`<div class="li"><span class="g"><b>${x[0]}</b><small>${x[1]}</small></span>${sem(v)}</div>`).join('')}</div></section>`;
@@ -150,7 +150,17 @@ const ent=()=>{const d=T();return d.ent=d.ent||{sets:{}}};
 const bd=()=>new Promise((o,x)=>{const r=indexedDB.open('fotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'id'});r.onsuccess=()=>o(r.result);r.onerror=()=>x(r.error)});
 const tx=async(m,fn)=>{const b=await bd();return new Promise((o,x)=>{const t=b.transaction('f',m),r=fn(t.objectStore('f'));t.oncomplete=()=>o(r.result);t.onerror=()=>x(t.error)})};
 async function verFotos(){try{const a=(await tx('readonly',s=>s.getAll())).sort((x,y)=>x.id-y.id),z=$('#fts');if(!z)return;z.innerHTML=a.map(x=>`<button data-a="verfoto" data-id="${x.id}"><img alt="Foto del ${nomDia(x.f)}" src="${esc(x.d)}"><span class="ch t2">${nomDia(x.f)}${x.p?`, ${coma(x.p)} kg`:''}</span></button>`).join('')}catch(e){}}
-async function subirFoto(file){const u=URL.createObjectURL(file),i=new Image();try{await new Promise((o,x)=>{i.onload=o;i.onerror=x;i.src=u});const k=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);const h=N.ahora().f;await tx('readwrite',s=>s.put({id:Date.now(),f:h,p:N.pesoAct(S,h),d:c.toDataURL('image/jpeg',.82)}))}catch(e){hoja(`${cabH('No pude cargar la foto')}<p>Probá con otra imagen, en JPG o PNG.</p>`);return}finally{URL.revokeObjectURL(u)}verFotos()}
+// El selector vive fuera de la pantalla: al volver de la galería la vista se redibuja y, si estuviera adentro, la foto se perdería.
+let avisoFoto='',eligiendo=false;const FI=document.createElement('input');FI.type='file';FI.accept='image/*';FI.multiple=true;FI.style.display='none';document.body.append(FI);
+const decirFoto=t=>{avisoFoto=t;const z=$('#efo');if(z)z.textContent=t};
+FI.addEventListener('cancel',()=>{eligiendo=false;decirFoto('No llegó ninguna foto. Si elegiste varias juntas, agregalas de a una.')});
+FI.addEventListener('change',async()=>{const a=[...FI.files];let bien=0,mal='';for(const[i,x]of a.entries()){decirFoto(`Cargando ${a.length>1?`${i+1} de ${a.length}`:'la foto'}…`);const e=await subirFoto(x);if(e)mal=e;else bien++}FI.value='';eligiendo=false;
+  decirFoto(mal||(bien?`${bien===1?'Foto guardada':`${bien} fotos guardadas`}.`:''));verFotos()});
+// Devuelve '' si quedó guardada, o qué pasó.
+async function subirFoto(file){let bytes,u;try{bytes=await file.arrayBuffer();if(!bytes.byteLength)throw 0}catch(e){return'El teléfono no me dejó leer esa foto. Si está solo en la nube, descargala a la galería y probá de nuevo.'}
+  const i=new Image();try{u=URL.createObjectURL(new Blob([bytes],{type:file.type}));await new Promise((o,x)=>{i.onload=o;i.onerror=x;i.src=u})}catch(e){if(u)URL.revokeObjectURL(u);return`No pude abrir esa foto (${file.type||'formato desconocido'}). Probá con una en JPG o PNG.`}
+  try{const k=Math.min(1,1000/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.82);if(d.length<1000)throw 0;const h=N.ahora().f;let id=Date.now();if(id<=ultId)id=ultId+1;ultId=id;await tx('readwrite',s=>s.put({id,f:h,p:N.pesoAct(S,h),d}));return''}catch(e){return'No pude guardar la foto. Revisá el espacio libre del teléfono.'}finally{URL.revokeObjectURL(u)}}
+let ultId=0;
 // ---------- ajustes ----------
 const AV=[['abre','Se corta el ayuno'],['cierra','Empieza el ayuno'],['ent','Hora de entrenar'],['antes','30 minutos antes del ayuno'],['cafe','Último mate o café','cafe'],['peso','Pesarme','pesoH']];
 function hAjustes(){const c=S.cfg,e=nat?JSON.parse(nat.estadoAvisos()):null;hoja(`${cabH('Ajustes')}${e&&!e.permiso?'<p class="av mal">Las notificaciones están bloqueadas. Sin ese permiso no te puedo avisar.</p><button class="bt" style="margin-top:10px" data-a="permiso">Permitir notificaciones</button>':''}
@@ -193,6 +203,7 @@ const Ac={
  ppausa(b){pl.pausa=!pl.pausa;b.textContent=pl.pausa?'Seguir':'Pausa';if(vid)vid.pausa=pl.pausa},psalta(){if(!pl.pasos[pl.i].des)pl.salto++;sig()},
  guia(b){guia=b.dataset.id;ver()},
  malestar(){const d=N.tocar(S,N.ahora().f);d.malestar=1;guardar();f=N.ahora().f;tab='hoy';ver(1)},
+ foto(){decirFoto('');eligiendo=true;FI.click()},
  medir(){hoja(cabH('Medidas en cm')+MED.map(([k,n])=>campo(n,'m'+k,'','inputmode="decimal"')).join('')+'<button class="bt" style="margin-top:16px" data-a="okmed">Guardar</button>')},
  okmed(){const h=N.ahora().f,m={f:h};MED.forEach(([k])=>{const v=num($('#m'+k).value);if(v>0)m[k]=v});if(Object.keys(m).length>1){S.med=S.med.filter(x=>x.f!==h).concat(m);guardar()}cerrar()},
  async verfoto(b){const x=await tx('readonly',s=>s.get(+b.dataset.id));hoja(`${cabH(nomDia(x.f))}<img alt="" src="${esc(x.d)}" style="width:100%;border-radius:14px"><button class="bt pel" style="margin-top:12px" data-a="borfoto" data-id="${x.id}">Borrar foto</button>`,1)},
@@ -204,9 +215,9 @@ const Ac={
 };
 document.addEventListener('click',e=>{if(e.target===H&&S.cfg)return cerrar();const b=e.target.closest('[data-a]');if(b&&!b.disabled&&Ac[b.dataset.a])Ac[b.dataset.a](b)});
 document.addEventListener('input',e=>{const k=e.target.dataset.i;if(k==='com')listaCom(e.target.value);if(k==='guia'){busca=e.target.value;$('#res').innerHTML=busca.trim()?resGuia():''}});
-document.addEventListener('change',e=>{const k=e.target.dataset.c;if(k==='hora'&&e.target.value){horaCom=N.aMin(e.target.value);avisoHora()}if(k==='foto'&&e.target.files[0])subirFoto(e.target.files[0]);if(k==='importar'&&e.target.files[0])importar(e.target.files[0])});
+document.addEventListener('change',e=>{const k=e.target.dataset.c;if(k==='hora'&&e.target.value){horaCom=N.aMin(e.target.value);avisoHora()}if(k==='importar'&&e.target.files[0])importar(e.target.files[0])});
 // ---------- mejoras ----------
-let mejora=false;const libre=()=>!pl&&!des&&!H.classList.contains('on');
+let mejora=false;const libre=()=>!eligiendo&&!pl&&!des&&!H.classList.contains('on');
 window.hayMejora=()=>{mejora=true;if(document.hidden&&libre())return nat.actualizar();avisoMejora()};
 function avisoMejora(){const b=$('#ds');if(!mejora||!S.cfg||!libre())return;b.innerHTML='<span>Hay una mejora lista</span><button class="cp on" data-a="mejorar">Actualizar</button>';b.className='on'}
 Ac.mejorar=()=>nat.actualizar();
@@ -216,5 +227,5 @@ let fv=N.ahora().f;
 // A medianoche pasa al día nuevo, salvo que haya un entreno a medias o algo abierto: eso se termina en su día.
 function cambioDia(){const n=N.ahora().f;if(n===fv)return;const e=D().ent,medio=tab==='entreno'&&e&&!N.entrenoHecho(S,f);if(f===fv&&libre()&&!medio)f=n;fv=n}
 setInterval(()=>{if(!S.cfg)return;cambioDia();if(tab==='hoy'&&S.cfg&&!H.classList.contains('on')&&!document.hidden)ver()},20000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.cfg&&!H.classList.contains('on')){cambioDia();ver()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.cfg&&!H.classList.contains('on')){cambioDia();ver();if(eligiendo)setTimeout(()=>{eligiendo=false},5000)}});
 programar();if(location.hash.length>1&&vistas[location.hash.slice(1)])tab=location.hash.slice(1);ver();document.documentElement.dataset.listo=1;if(nat&&nat.listo)nat.listo();

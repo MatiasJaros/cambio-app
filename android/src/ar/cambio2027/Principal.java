@@ -61,7 +61,7 @@ public class Principal extends Activity {
         if (archivo != null) archivo.onReceiveValue(null);
         archivo = cb;
         String[] tipos = p.getAcceptTypes(); boolean foto = tipos.length > 0 && tipos[0].startsWith("image");
-        try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(foto ? "image/*" : "*/*"), 7); }
+        try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(foto ? "image/*" : "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE), 7); }
         catch (ActivityNotFoundException e) { archivo = null; return false; }
         return true;
       }
@@ -71,7 +71,12 @@ public class Principal extends Activity {
   static InputStream abrir(byte[] b) throws IOException { if (b == null) throw new FileNotFoundException(); return new ByteArrayInputStream(b); }
   static String ancla(Intent i) { String t = i == null ? null : i.getStringExtra("ir"); return t != null && t.matches("[a-z]+") ? "#" + t : ""; }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); String t = ancla(i); if (t.length() > 1) w.evaluateJavascript("irA('" + t.substring(1) + "')", null); }
-  @Override protected void onActivityResult(int q, int r, Intent d) { if (q == 7 && archivo != null) { archivo.onReceiveValue(r == RESULT_OK && d != null && d.getData() != null ? new Uri[]{d.getData()} : null); archivo = null; } }
+  @Override protected void onActivityResult(int q, int r, Intent d) { if (q == 7 && archivo != null) { archivo.onReceiveValue(r == RESULT_OK && d != null ? elegidos(d) : null); archivo = null; } }
+  static Uri[] elegidos(Intent d) {
+    ClipData c = d.getClipData();
+    if (c != null && c.getItemCount() > 0) { Uri[] u = new Uri[c.getItemCount()]; for (int i = 0; i < u.length; i++) u[i] = c.getItemAt(i).getUri(); return u; }
+    return d.getData() != null ? new Uri[]{d.getData()} : null;
+  }
   @Override public void onBackPressed() { w.evaluateJavascript("atras()", new ValueCallback<String>() { @Override public void onReceiveValue(String v) { if (!"true".equals(v)) moveTaskToBack(true); } }); }
   @Override protected void onPause() { super.onPause(); visible = false; w.onPause(); }
   @Override protected void onResume() { super.onResume(); visible = true; w.onResume(); if (!lista && web != null) { reloj.removeCallbacks(control); reloj.postDelayed(control, 12000); } buscar(); }
