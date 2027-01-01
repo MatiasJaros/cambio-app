@@ -1,7 +1,6 @@
 // Estado y reglas del día. Sin DOM, para poder probarlo.
 import {EJ,ALIM,RUTINA,RUTINA1,fase} from './datos.js';
 // El día va de 00:00 a 24:00. Si el horario de comida cruza la medianoche, su fin se guarda como 1440 + minutos.
-export const AGUA=2500;
 // Los datos personales no están en este código: vienen del teléfono o de lo que se carga al empezar.
 let PERS={};export const personal=(o)=>{if(o&&typeof o==='object')PERS=o;return PERS};
 export const metas=S=>(S.cfg&&S.cfg.metas)||PERS.metas||[];
@@ -86,10 +85,10 @@ const pasoHecho=(p,e,g,i)=>p.t==='s'?!!((((e.sets||{})[p.ej]||[])[p.k]||{}).ok):
 export const faltanPasos=(ps,e,g)=>ps.map((p,i)=>i).filter(i=>(ps[i].t==='s'||ps[i].t==='a')&&!pasoHecho(ps[i],e,g,i));
 // Primer paso pendiente desde i. Saltea lo ya hecho y su descanso, salvo que se repita el entreno entero.
 export function proximo(ps,e,g,i){while(i<ps.length){const j=ps[i].t==='d'?i+1:i;if(g.todo||!pasoHecho(ps[j],e,g,j))break;i=j+1}return i}
-// estado: ok | mal | pend. Un día se cumple solo si todos los puntos están ok. La proteína se sigue en los totales, no es un punto.
-export const PTS=9;
-export function puntos(S,f){const d=dia(S,f),[a,b]=ventana(S,f),K=kcalMeta(S,f),k=suma(d,'k'),w=agua(d);
-  const fuera=d.com.filter(x=>come(x)&&!enHora(S,f,x.t)),rojos=d.com.filter(x=>x.v===0),pasado=f<ahora().f,cz=d.cerrado||pasado,fk=faltan(d,'k'),cr=d.com.length>0&&!!(d.regis||d.cerrado||nComidas(d)>=2);
+// estado: ok | mal | pend. Un día se cumple solo si todos los puntos están ok. La proteína, lo que se come y las bebidas se registran, pero no son puntos.
+export const PTS=7;
+export function puntos(S,f){const d=dia(S,f),[a,b]=ventana(S,f),K=kcalMeta(S,f),k=suma(d,'k');
+  const fuera=d.com.filter(x=>come(x)&&!enHora(S,f,x.t)),pasado=f<ahora().f,cz=d.cerrado||pasado,fk=faltan(d,'k'),cr=d.com.length>0&&!!(d.regis||d.cerrado||nComidas(d)>=2);
   const e=(ok,mal,pend='pend')=>mal?'mal':ok?'ok':cz?'mal':pend;
   return[
    {id:'peso',n:'Pesarme',x:d.peso?`${coma(d.peso)} kg`:'En ayunas, después del baño',s:e(!!d.peso)},
@@ -97,8 +96,6 @@ export function puntos(S,f){const d=dia(S,f),[a,b]=ventana(S,f),K=kcalMeta(S,f),
    {id:'ayuno',n:'Cumplir el ayuno',x:d.malestar?'Cortado por malestar, no cuenta como falla':fuera.length?`Comiste a las ${hhmm(fuera[0].t)}`:durA(S,f)||(llegoHora(S,f)?'Llegaste a la hora: tocá para tildarlo':`Hasta las ${hhmm(a)}`),s:e(ayunoOk(S,f),fuera.length>0&&!d.malestar)},
    {id:'comidas',n:'Registrar las comidas',x:cr?`${d.com.length===1?'1 comida anotada':`${d.com.length} comidas anotadas`}`:d.com.length?'Tocá para tildarlo cuando termines de anotar':'Todavía no anotaste nada',s:e(cr)},
    {id:'kcal',n:'Calorías en rango',x:`${k} de ${K}${sinEst(fk)}`,s:fk&&k<=K*1.05?'pend':e(k>=1400&&k>=K*.75&&k<=K*1.05,k>K*1.05)},
-   {id:'rojos',n:'Nada prohibido',x:rojos.length?rojos[0].n:d.cerrado?'Ningún alimento de la lista roja':'Se tilda al cerrar el día',s:e(d.cerrado,rojos.length>0)},
-   {id:'agua',n:'Tomar agua',x:`${coma(w/1000)} de ${coma(AGUA/1000)} L`,s:e(w>=AGUA)},
    {id:'ent',n:'Entrenar',x:planEntreno(S,f).t,s:e(entrenoHecho(S,f))},
    {id:'cierre',n:'Cerrar el día',x:d.cerrado?'Cerrado':'Confirmo que anoté todo',s:e(!!d.cerrado)}];}
 // El ayuno queda cumplido al llegar a la hora: se tilda a mano o solo, con la primera comida.
