@@ -70,10 +70,23 @@ Object.assign(E,{
  aperturas:{az:28,banda:'frente',f:[P({mano:{u:[.02,-.08,1],f:[-.05,.02,1]},d:1.8}),P({mano:{u:[1,-.04,.5],f:[1,.02,.25]},d:1.1,q:.6})]},
  pressbanda:{az:48,banda:'espalda',f:[P({mano:{u:[.75,-.6,-.35],f:[-.15,.15,1]},pie:box.pie,d:1.8,q:.2}),P({mano:{u:[.02,-.06,1],f:[-.08,.04,1]},pie:box.pie,d:1,q:.3})]},
 });
+// Estiramientos del final. Lado A es el que se estira; con "~" al final del nombre, el maniquí muestra el otro lado.
+const firmeP={...pieB,t:[.17,.08,0]},rodP={t:[.1,.42,.24],r:[0,1,-.9],d:[0,.3,1]},apP={t:[.13,.08,.46],r:[.1,1,.2],d:[.1,0,1]},lonP={t:[.1,.07,-1.08],r:[0,1,.1],d:[0,-.15,-1]};
+Object.assign(E,{
+ epecho:{az:38,f:[P({mano:{u:[.35,-1,0],f:[.15,-1,.1]},d:2}),P({c:-7,h:-5,mano:{u:[1,-.12,-.42],f:[1,.05,-.5]},d:2,q:4})]},
+ ecruzado:{az:22,f:[P({mano:[{u:[-.1,-.2,1],f:[-.3,0,1]},{u:[.1,-1,.2],f:[-.3,.3,1]}],d:1.8}),P({mano:[{u:[-.85,-.02,.72],f:[-1,.03,.2]},{t:[-.04,1.36,.29],r:[.5,-1,.1]}],d:1.8,q:4})]},
+ etriceps:{az:28,f:[P({mano:[{u:[.15,1,.04],f:[-.1,1,0]},{u:[.2,-1,.05],f:[0,-1,.2]}],d:1.8}),P({mano:[{u:[.1,1,-.04],f:[-.42,-1,-.3]},{t:[-.2,1.69,-.01],r:[1,.25,.15]}],d:2,q:4})]},
+ ebiceps:{az:48,f:[P({d:1.8}),P({mano:[{u:[-.2,-.14,1],f:[-.2,-.04,1]},{t:[-.05,1.27,.47],r:[.6,-1,.2]}],d:1.8,q:4})]},
+ elateral:{az:8,f:[P({pie:firmeP,mano:[{u:[.3,1,0],f:[0,1,0]},cintura],d:1.8}),P({p:[.03,.95,0],r:[0,0,17],pie:firmeP,mano:[{u:[-.25,1,.03],f:[-.75,1,.03]},cintura],d:2,q:4})]},
+ egluteo:{az:66,prop:['mat'],f:[sup({pie:apP,mano:{t:[.34,.05,.06],r:[1,.3,0]},d:2}),sup({h:6,pie:[rodP,apP],mano:[{t:[.17,.48,-.06],r:[1,-.2,0]},{t:[-.04,.48,-.06],r:[1,-.2,0]}],d:2,q:4})]},
+ esfinge:{az:66,prop:['mat'],f:[P({p:[0,.13,-.2],r:[86,0,0],c:-14,h:0,mano:{t:[.17,.05,.46],r:[.7,-.3,-1]},pie:lonP,d:2}),P({p:[0,.13,-.2],r:[86,0,0],c:-38,h:-12,mano:{t:[.17,.05,.42],r:[.2,-1,-.4]},pie:lonP,d:2,q:4})]},
+ eflexor:{...E.flexorcadera},eisquios:{...E.isquios},
+});
 // ---------- interpolación ----------
 const dos=(x)=>Array.isArray(x)?x:[x,x];
 const norm=(f)=>({...f,mano:dos(f.mano),pie:dos(f.pie)});
 for(const k in E)E[k].f=E[k].f.map(norm);
+for(const k of['ecruzado','etriceps','ebiceps','elateral','egluteo','eflexor','eisquios'])E[k+'~']={...E[k],f:E[k].f.map(x=>({...x,p:[-x.p[0],x.p[1],x.p[2]],r:[x.r[0],-x.r[1],-x.r[2]],ct:-x.ct,mano:[x.mano[1],x.mano[0]],pie:[x.pie[1],x.pie[0]]}))};
 const mix=(a,b,k)=>typeof a==='number'?a+(b-a)*k:Array.isArray(a)?a.map((x,i)=>mix(x,b[i],k)):Object.fromEntries(Object.keys(a).map(q=>[q,mix(a[q],b[q],k)]));
 function poseEn(ej,t){
   const f=ej.f,tot=f.reduce((s,x)=>s+x.d+x.q,0);t%=tot;
@@ -158,7 +171,7 @@ function iniciar(){
   construir();return true;
 }
 const zoom={};
-function preparar(id){const ej=E[id],mus=(window.EJ_MUS&&window.EJ_MUS[id])||[];
+function preparar(id){const ej=E[id],mus=(window.EJ_MUS&&window.EJ_MUS[id.replace('~','')])||[];
   for(const m of partes){const u=m.userData.mus;if(u!=='a')m.material=mus.includes(u)?mats.musc:mats.piel}
   for(const k in props)props[k].visible=(ej.prop||[]).includes(k);
   if(!zoom[id]){const b=new T.Box3();for(const f of ej.f){posar(ej,f);for(const m of partes)b.expandByPoint(m.position)}zoom[id]={c:b.getCenter(new T.Vector3()),r:Math.max(.62,b.getSize(new T.Vector3()).length()/2)}}

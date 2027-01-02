@@ -1,5 +1,5 @@
 // Estado y reglas del día. Sin DOM, para poder probarlo.
-import {EJ,ALIM,RUTINA,RUTINA1,fase} from './datos.js';
+import {EJ,ALIM,RUTINA,RUTINA1,ESTIRAR,fase} from './datos.js';
 // El día va de 00:00 a 24:00. Si el horario de comida cruza la medianoche, su fin se guarda como 1440 + minutos.
 // Los datos personales no están en este código: vienen del teléfono o de lo que se carga al empezar.
 let PERS={};export const personal=(o)=>{if(o&&typeof o==='object')PERS=o;return PERS};
@@ -90,6 +90,10 @@ export function pasosGuia(S,f){const p=planEntreno(S,f),o=p.calor.flatMap((ej,k)
   if(p.tipo==='fuerza')p.b.forEach((b,i)=>{for(let k=0;k<p.fa.series;k++)for(const ej of b){if(hay)o.push({t:'d',ej,s:45,b:i+1,k});o.push({t:'s',ej,b:i+1,k});hay=true}});
   else for(let k=0;k<p.rondas;k++)for(const ej of p.c){if(hay&&p.off)o.push({t:'d',ej,s:p.off,k});o.push({t:'a',ej,s:p.on,k});hay=true}
   return o}
+// Estiramiento del final: aparte del entreno, que ya queda cumplido antes. 10 segundos para cambiar de posición o de lado.
+export const estirar=f=>ESTIRAR[deIso(f).getDay()]||[];
+export function pasosEst(f){const l=estirar(f),o=[];l.forEach((ej,k)=>{for(const lado of EJ[ej].lados?[0,1]:[0]){const c={ej,k,lado,cal:1};o.push({...c,t:'d',s:10},{...c,t:'e',s:EJ[ej].est})}});return o}
+export const minEst=f=>Math.round(pasosEst(f).reduce((s,p)=>s+p.s,0)/60);
 const pasoHecho=(p,e,g,i)=>p.t==='s'?!!((((e.sets||{})[p.ej]||[])[p.k]||{}).ok):p.t==='a'?g.h.includes(i):false;
 export const faltanPasos=(ps,e,g)=>ps.map((p,i)=>i).filter(i=>(ps[i].t==='s'||ps[i].t==='a')&&!pasoHecho(ps[i],e,g,i));
 // Primer paso pendiente desde i. Saltea lo ya hecho y su descanso, salvo que se repita el entreno entero.

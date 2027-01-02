@@ -119,7 +119,37 @@ Object.assign(EJ,{
     p:['Pisá el medio de la banda con los dos pies y agarrá una manija en cada mano.','Palmas hacia adelante, codos pegados al cuerpo. Subí sin moverlos.','Bajá en 4 segundos, frenando la banda.'],
     e:'Soltar la bajada o hamacarte.',f:'Pisala con un solo pie.',d:'Separá más los pies.'},
 });
-const PISO=['gatovaca','presspiso','deadbug','puente','plancha','crunch','birddog','flexorcadera','toracica','nino','puenteb'],SILLA=['sentadilla','sentb','remo1'],FIRME=['flexion','escalador'];
+// Estiramientos del final de la sesión. Con lados, se hace una vez por lado.
+Object.assign(EJ,{
+  epecho:{n:'Apertura de pecho',m:'Pecho y hombro de adelante',mus:['pecho','hombro'],est:40,
+    p:['De pie, abrí los brazos a los costados, un poco abajo de los hombros, con las palmas hacia adelante.','Llevá las manos hacia atrás hasta sentir que se abre el pecho.','Quedate ahí, sin rebotar, y respirá lento.'],
+    e:'Arquear la cintura para llegar más atrás.',f:'Codos flojos y menos recorrido.'},
+  ecruzado:{n:'Brazo cruzado',m:'Hombro y espalda alta',mus:['hombro','espalda'],est:30,lados:1,
+    p:['Cruzá un brazo por delante del pecho, casi estirado.','Con la otra mano, acercalo tomándolo arriba del codo.','Quedate ahí, con el hombro abajo.'],
+    e:'Apretar sobre el codo o subir el hombro.',f:'Acercalo menos.'},
+  etriceps:{n:'Estiramiento de tríceps',m:'Parte de atrás del brazo',mus:['brazoSup'],est:30,lados:1,
+    p:['Subí un brazo y dejá caer la mano detrás de la nuca.','Con la otra mano, sostené el codo y llevalo apenas hacia atrás.','Quedate ahí, con el abdomen firme.'],
+    e:'Empujar fuerte el codo o bajar la cabeza.',f:'Sin empujar con la otra mano. Si te duele el codo, salteá este.'},
+  ebiceps:{n:'Bíceps y antebrazo',m:'Adelante del brazo y muñeca',mus:['brazoSup','antebrazo'],est:30,lados:1,
+    p:['Estirá un brazo al frente, con la palma hacia arriba y el codo sin trabar.','Con la otra mano, llevá los dedos hacia abajo y hacia vos, muy suave.','Quedate ahí sin forzar la muñeca.'],
+    e:'Tirar fuerte de los dedos.',f:'Solo estirá el brazo, sin tirar. Si te duele el codo, salteá este.'},
+  elateral:{n:'Inclinación al costado',m:'Costado de la espalda y abdomen',mus:['espalda','core'],est:30,lados:1,
+    p:['De pie, una mano en la cintura y el otro brazo hacia arriba.','Inclinate hacia el lado de la mano apoyada, estirando todo el costado.','Quedate ahí, con los dos pies firmes.'],
+    e:'Irte hacia adelante.',f:'Inclinate menos, o con las dos manos en la cintura.'},
+  egluteo:{n:'Rodilla al pecho',m:'Glúteo y espalda baja',mus:['gluteo','espalda'],est:30,lados:1,
+    p:['Boca arriba, rodillas dobladas.','Traé una rodilla hacia el pecho, tomándola de atrás del muslo.','Quedate ahí, con la espalda apoyada.'],
+    e:'Levantar la cabeza y los hombros.',f:'Traela menos.'},
+  esfinge:{n:'Esfinge',m:'Abdomen',mus:['core'],est:30,
+    p:['Boca abajo, antebrazos en el piso y codos debajo de los hombros.','Subí el pecho y dejá la cadera apoyada.','Quedate ahí, con los hombros lejos de las orejas.'],
+    e:'Forzar la cintura: si molesta, bajá.',f:'Apoyá la frente sobre las manos y quedate boca abajo.'},
+  eflexor:{...EJ.flexorcadera,est:30,lados:1,p:[EJ.flexorcadera.p[0],EJ.flexorcadera.p[1],'Quedate ahí, con el cuerpo derecho.']},
+  eisquios:{...EJ.isquios,est:30,lados:1,p:[EJ.isquios.p[0],EJ.isquios.p[1],'Quedate ahí, sin rebotar.']},
+  nino:{...EJ.nino,est:40},
+});
+// Por día de la semana, según lo que se trabaja. El domingo ya es movilidad.
+export const ESTIRAR={1:['epecho','ecruzado','etriceps','elateral','nino'],2:['eflexor','eisquios','egluteo','esfinge','nino'],3:['epecho','ecruzado','eflexor','eisquios','nino'],
+  4:['ebiceps','ecruzado','elateral','epecho','nino'],5:['epecho','ebiceps','eflexor','elateral','nino'],6:['elateral','eflexor','eisquios','esfinge','nino']};
+const PISO=['esfinge','egluteo','eflexor','gatovaca','presspiso','deadbug','puente','plancha','crunch','birddog','flexorcadera','toracica','nino','puenteb'],SILLA=['sentadilla','sentb','remo1'],FIRME=['flexion','escalador'];
 // Qué hace falta para una lista de ejercicios, para dejarlo a mano antes de empezar.
 export function equipo(ids){const t=f=>ids.some(f),o=[];if(t(i=>EJ[i].barra))o.push('barra armada');if(t(i=>EJ[i].peso&&!EJ[i].barra))o.push('mancuernas');if(t(i=>EJ[i].banda))o.push('banda');if(t(i=>PISO.includes(i)))o.push('colchoneta');if(t(i=>SILLA.includes(i)))o.push('silla');if(t(i=>FIRME.includes(i)))o.push('apoyo firme');return o}
 
