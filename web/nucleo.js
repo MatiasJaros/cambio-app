@@ -89,7 +89,10 @@ export const faltanPasos=(ps,e,g)=>ps.map((p,i)=>i).filter(i=>(ps[i].t==='s'||ps
 export function proximo(ps,e,g,i){while(i<ps.length){const j=ps[i].t==='d'?i+1:i;if(g.todo||!pasoHecho(ps[j],e,g,j))break;i=j+1}return i}
 // estado: ok | mal | pend. Un día se cumple solo si todos los puntos están ok. La proteína, lo que se come y las bebidas se registran, pero no son puntos.
 export const PTS=7;
-export function puntos(S,f){const d=dia(S,f),[a,b]=ventana(S,f),K=kcalMeta(S,f),k=suma(d,'k');
+// Calorías: se tildan solas cerca de la meta. Si comió menos se tildan a mano (d.kok), sin mínimo. Pasado el límite no se pueden tildar.
+export const limite=(S,f)=>Math.floor(kcalMeta(S,f)*1.05);
+export function estadoKcal(S,f){const d=dia(S,f),K=kcalMeta(S,f),k=suma(d,'k');if(k>limite(S,f))return'mal';if(!d.com.length)return'nada';if(faltan(d,'k'))return'falta';if(k>=1400&&k>=K*.75)return'ok';return d.kok?'mano':'libre'}
+export function puntos(S,f){const d=dia(S,f),[a,b]=ventana(S,f),K=kcalMeta(S,f),k=suma(d,'k'),kc=estadoKcal(S,f);
   const fuera=d.com.filter(x=>come(x)&&!enHora(S,f,x.t)),pasado=f<ahora().f,cz=d.cerrado||pasado,fk=faltan(d,'k'),cr=d.com.length>0&&!!(d.regis||d.cerrado||nComidas(d)>=2);
   const e=(ok,mal,pend='pend')=>mal?'mal':ok?'ok':cz?'mal':pend;
   return[
@@ -97,7 +100,7 @@ export function puntos(S,f){const d=dia(S,f),[a,b]=ventana(S,f),K=kcalMeta(S,f),
    {id:'sueno',n:'Anotar cuánto dormí',x:d.sueno?`${coma(d.sueno)} h${d.sueno<7?', apuntá a 7 o más':''}`:'Horas de anoche',s:e(!!d.sueno)},
    {id:'ayuno',n:'Cumplir el ayuno',x:d.malestar?'Cortado por malestar, no cuenta como falla':fuera.length?`Comiste a las ${hhmm(fuera[0].t)}`:durA(S,f)||(llegoHora(S,f)?'Llegaste a la hora: tocá para tildarlo':`Hasta las ${hhmm(a)}`),s:e(ayunoOk(S,f),fuera.length>0&&!d.malestar)},
    {id:'comidas',n:'Registrar las comidas',x:cr?`${d.com.length===1?'1 comida anotada':`${d.com.length} comidas anotadas`}`:d.com.length?'Tocá para tildarlo cuando termines de anotar':'Todavía no anotaste nada',s:e(cr)},
-   {id:'kcal',n:'Calorías en rango',x:`${k} de ${K}${sinEst(fk)}`,s:fk&&k<=K*1.05?'pend':e(k>=1400&&k>=K*.75&&k<=K*1.05,k>K*1.05)},
+   {id:'kcal',n:'No pasarme de calorías',x:`${k} de ${K}${sinEst(fk)}${kc==='mal'?', te pasaste':kc==='libre'?', tocá para tildarlo':kc==='mano'?', menos que tu meta':''}`,s:fk&&kc!=='mal'?'pend':e(kc==='ok'||kc==='mano',kc==='mal')},
    {id:'ent',n:'Entrenar',x:planEntreno(S,f).t,s:e(entrenoHecho(S,f))},
    {id:'cierre',n:'Cerrar el día',x:d.cerrado?'Cerrado':'Confirmo que anoté todo',s:e(!!d.cerrado)}];}
 // El ayuno queda cumplido al llegar a la hora: se tilda a mano o solo, con la primera comida.
