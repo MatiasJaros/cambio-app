@@ -45,3 +45,4 @@ img[data-foto]:not([src]){visibility:hidden}
 .eq{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.eq span{background:var(--s2);border-radius:12px;padding:7px 13px;font-weight:500}.eq+.bt{min-height:48px}ol b{font-weight:600}
 .ser{text-align:center;margin-top:4px}.ser b{display:block;font:600 30px/1.15 BC,sans-serif;color:var(--v4)}.ser span{display:block;font-size:14px;color:var(--t2);margin-top:2px}
 .des{margin-top:14px}.des>*{display:block}
+.com{border-bottom:1px solid var(--ln)}.com:last-child{border:0}.com>.li{border:0}.fc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.com>.fc:not(:empty){padding-bottom:14px}.fc img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px}.fc>:only-child{grid-column:1/-1}.fc>:only-child img{aspect-ratio:16/10}#sf>div{position:relative}#sf .cp{position:absolute;right:8px;bottom:8px}
