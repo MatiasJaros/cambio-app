@@ -32,12 +32,19 @@ export const llegoHora=(S,f,n=ahora())=>f<n.f||(f===n.f&&n.m>=ventana(S,f)[0]);
 export const puedeEmpezar=e=>e.come?!e.sigue:e.lleva<=240;
 export function empezarAyuno(S,n=ahora()){const e=estado(S,n);if(!puedeEmpezar(e))return;const d=tocar(S,e.dia);if(d.finPlan==null)d.finPlan=d.win[1];d.win=[d.win[0],e.dia===n.f?n.m:n.m+1440]}
 export function deshacerAyuno(S,f){const d=S.dias[f];if(d&&d.finPlan!=null){d.win=[d.win[0],d.finPlan];delete d.finPlan}}
-// Cambio de horario fijo: respeta lo que ya pasó anoche y lo que ya se comió hoy.
-export function cambiarHorario(S,ini,fin,n=ahora()){const y=mas(n.f,-1),vy=ventana(S,y),tope=vy[1]-1440,d=S.dias[n.f],dy=S.dias[y];
-  const w=fin>1440&&n.m<360&&!(dy&&dy.finPlan!=null)?[vy[0],fin]:vy;
-  Object.assign(S.cfg,{ini,fin});
-  if(d&&d.finPlan==null&&!d.cerrado&&d.com.every(x=>x.t<=tope))delete d.win;
-  if(String(ventana(S,y))!==String(w))tocar(S,y).win=w}
+// Comida que impide mover el fin del horario del día f: no puede quedar afuera algo que estaba adentro, ni cambiar un día cerrado.
+function traba(S,f,fin){const[a,b]=ventana(S,f),cer=dia(S,f).cerrado,l=[...dia(S,f).com.filter(x=>come(x)&&x.t>=a).map(x=>x.t),...dia(S,mas(f,1)).com.filter(x=>come(x)&&x.t<Math.max(b,fin)-1439&&x.t<360).map(x=>x.t+1440)];
+  return l.find(t=>(t<=b&&t>fin)||(cer&&t>b&&t<=fin&&t<=1440))}
+// Cambio de horario fijo. La hora en que empieza el ayuno también corrige el que está corriendo, si hoy todavía no comió.
+// Con elegido, lo que puso en Ajustes reemplaza a "Empecé el ayuno ahora". Devuelve la comida que impidió el cambio, si hubo.
+export function cambiarHorario(S,ini,fin,n=ahora(),elegido=false){const h=n.f,y=mas(h,-1),vy=ventana(S,y),vh=ventana(S,h),tope=vy[1]-1440,d=S.dias[h],dy=S.dias[y],corre=primera(S,h)==null;
+  const ty=corre?traba(S,y,fin):undefined,th=traba(S,h,fin),poner=x=>{if(x&&x.finPlan!=null){if(elegido)delete x.finPlan;else{x.finPlan=fin;return false}}return true};
+  const otraIni=S.cfg.ini!==ini;Object.assign(S.cfg,{ini,fin});
+  if(d&&d.win&&th===undefined&&poner(d)){if(otraIni&&!d.cerrado&&d.com.every(x=>x.t<=tope))delete d.win;else d.win=[vh[0],fin]}
+  const w=corre&&ty===undefined&&poner(dy)?[vy[0],fin]:vy;if(String(ventana(S,y))!==String(w))tocar(S,y).win=w;
+  return ty??th}
+// Hasta la versión 20, cambiar la hora en Ajustes no movía el ayuno en curso. Se corrige una sola vez al abrir.
+export function corregirFin(S,n=ahora()){if(S.rf||!S.cfg)return false;cambiarHorario(S,S.cfg.ini,S.cfg.fin,n);S.rf=1;return true}
 // Versiones anteriores cerraban el día a las 05:00 y guardaban la 01:30 como 1530 del día previo.
 export function migrar(S){if(S.corte===0)return S;S.corte=0;if(!S.cfg)return S;
   for(const f of Object.keys(S.dias)){const d=S.dias[f];for(const k of['com','beb']){const v=(d[k]||[]).filter(x=>x.t>=1440);if(!v.length)continue;d[k]=d[k].filter(x=>x.t<1440);const g=mas(f,1),e=S.dias[g]=S.dias[g]||{com:[],beb:[]};e[k]=v.map(x=>({...x,t:x.t-1440})).concat(e[k]||[])}}
